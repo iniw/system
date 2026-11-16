@@ -3,7 +3,6 @@
     virtualisation.docker.rootless = {
       enable = true;
       setSocketVariable = true;
-      daemon.settings.storage-driver = "btrfs";
     };
 
     # kind needs every cgroup controller, and with rootless Docker it only gets the ones that systemd delegates to the
