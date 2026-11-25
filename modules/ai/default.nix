@@ -3,16 +3,12 @@
     { pkgs, inputs, ... }:
     let
       inherit (pkgs.stdenv.hostPlatform) system;
-      inherit (inputs.self.packages.${system}) linear-cli slackcli;
 
       context = ./AGENTS.md;
       # Codex skips symlinked SKILL.md files, so keep regular files inside the linked folder.
       skills = pkgs.runCommand "agent-skills" { } ''
         mkdir -p "$out"
-        cp -RL ${./skills}/. \
-          ${linear-cli}/share/skills/linear-cli/. \
-          ${slackcli}/share/skills/slackcli/. \
-          "$out"
+        cp -RL ${./skills}/. "$out"
       '';
     in
     {
@@ -59,8 +55,6 @@
           in
           [
             claude-desktop
-            linear-cli
-            slackcli
           ]
           # Programs that AIs use all the time
           ++ (with pkgs; [
