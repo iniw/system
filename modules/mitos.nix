@@ -75,8 +75,9 @@
             "ui.menu.selected".bg = shade-7;
 
             "ui.picker.header".fg = secondary;
-            "ui.picker.header.active".fg = primary;
-            "ui.picker.header.active".bg = shade-5;
+            "ui.picker.header.column.active".fg = primary;
+            "ui.picker.header.column.active".bg = shade-5;
+            "ui.picker.match".fg = primary;
 
             "ui.popup".fg = shade-1;
             "ui.popup".bg = shade-6;
@@ -118,16 +119,15 @@
             "comment".fg = shade-4;
             "constant".fg = primary;
             "constant.builtin".fg = primary;
-            "constant.builtin.character".fg = primary;
-            "constant.builtin.character.escape".fg = shade-1;
-            "constant.builtin.numeric".fg = primary;
+            "constant.character".fg = primary;
+            "constant.character.escape".fg = shade-1;
+            "constant.numeric".fg = primary;
             "constructor".fg = shade-2;
             "function".fg = shade-2;
             "keyword".fg = shade-4;
             "keyword.operator".fg = primary;
             "label".fg = primary;
             "namespace".fg = shade-3;
-            "number_literal".fg = primary;
             "operator".fg = primary;
             "punctuation".fg = secondary;
             "punctuation.bracket".fg = secondary;
