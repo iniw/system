@@ -11,8 +11,6 @@
           "nix-command"
           "pipe-operators"
         ];
-
-        use-xdg-base-directories = true;
       };
     };
   };
