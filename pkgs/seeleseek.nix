@@ -9,14 +9,14 @@
 
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "seeleseek";
-  version = "1.9.0";
+  version = "1.11.0";
 
   __structuredAttrs = true;
   strictDeps = true;
 
   src = fetchurl {
     url = "https://github.com/bretth18/seeleseek/releases/download/v${finalAttrs.version}/seeleseek.pkg";
-    hash = "sha256-pv9ds/yRNlVEMupEwihzxAjg51arT8/09Uvu3gg7qpo=";
+    hash = "sha256-qi80u5/1M8GAUksSItXFfcRP1qRGU0FcX/LDDEd/iqI=";
   };
 
   nativeBuildInputs = [
