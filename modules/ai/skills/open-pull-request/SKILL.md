@@ -14,9 +14,9 @@ stack of pull requests, ask the user first.
 
 In jj, a bookmark doesn't move to new commits by itself, so move it before each push. Create the fix on top of the
 bookmark with `jj new <branch>` and `jj commit -m "<message>"`, then move the bookmark with
-`jj bookmark move <branch> --to @-` and push with `jj git push --bookmark <branch>`. `jj bookmark move` refuses to
-move a bookmark backwards or sideways. `jj git push --dry-run` prints "Move sideways" when a push would need a force
-push.
+`jj bookmark move <branch> --to @-` and push with `jj git push --bookmark <branch>`. Two commands show when a push
+would need a force push: `jj bookmark move` refuses to move a bookmark backwards or sideways, and
+`jj git push --dry-run` prints "Move sideways".
 
 Use your GitHub tools for all work on GitHub, such as creating the pull request or reading CI checks, logs and
 comments.

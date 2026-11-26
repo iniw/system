@@ -45,9 +45,11 @@ checkout when the review is done.
 
 ## 3. Start the reviewers
 
-Start one reviewer per category in [Categories](#categories), all in parallel. A reviewer is a separate agent that
-starts from a fresh context. Give each reviewer the most capable model that you can, with a high reasoning effort, and
-never a model that is less capable than you.
+Start one reviewer per category in [Categories](#categories), all in parallel. A reviewer is a separate agent. Give
+each reviewer a high reasoning effort, and set its model explicitly rather than relying on the default:
+
+- For Claude Code, use Fable 5.2 (`claude-fable-5-2`).
+- For Codex, use GPT-6.2 Astra (`gpt-6.2-astra`).
 
 If you can't start separate agents, review one category at a time yourself, and reread the change from the start for
 each category. If you can't choose the model or the reasoning effort of a reviewer, use the default and say so in the
@@ -64,8 +66,11 @@ Pass each reviewer:
 - The problems that comments on the pull request already report.
 - The full text of its category from [Categories](#categories). The reviewer can't see this skill, so the name of the
   category alone isn't enough. Adapt the text to the pull request, for example to its language.
-- The skills that apply to the code, by name and by path, with the instruction to read them before starting. A
-  reviewer doesn't load a skill unless you tell it to. Always include [`designing-tests`](../designing-tests/SKILL.md).
+- The skills that apply to the code, by name and by path, with the instruction to read them before it starts. A
+  reviewer doesn't load a skill unless you tell it to. Always include [`designing-tests`](../designing-tests/SKILL.md),
+  and the skill for each language of the change, such as [`writing-rust`](../writing-rust/SKILL.md) for Rust code,
+  because the language skill gives the rules and examples of the categories in that language. Include
+  [`writing-changelogs`](../writing-changelogs/SKILL.md) when the change has a changelog entry.
 
 Tell each reviewer to:
 
@@ -98,8 +103,8 @@ Tell each reviewer to:
    - Whether the problem is important or minor.
    - A possible fix.
 9. List the important checks it ran that found no problem, such as running the program against a cluster and seeing
-   the new feature work, along with the [evidence](#evidence) for each. Small checks, such as a passing build, aren't
-   worth listing.
+   the new feature work, along with the [evidence](#evidence) for each. Don't list small checks, such as a passing
+   build.
 10. Say so if it finds no problems, rather than reporting problems that aren't real just to have findings.
 
 ### Evidence
@@ -115,20 +120,19 @@ reviewer runs something to confirm a problem or to check the change, it must rep
 
 ### Categories
 
-The problems in each category are examples, not a complete list.
-
 #### Bugs
 
 Find the cases where the code doesn't do what it should. The pull request, its description and its linked issues
 describe what the code should do. A bug is only real if a specific case shows it, meaning an input or a state and the
-wrong result. If you can't find such a case, it isn't a bug.
+wrong result, so don't report a bug without such a case.
 
 Look for:
 
 - Logic that doesn't match the request, such as a condition that is the wrong way around, or a case from the request
   that the code doesn't handle.
 - Edge cases, such as empty values, zero, negative or very large numbers, missing optional values, the first and last
-  items of a list, duplicate items, and non-ASCII text.
+  items of a list, duplicate items, and non-ASCII text. Code that assumes text is valid UTF-8, and panics with a clear
+  message when it isn't, isn't a bug when handling other text would add complexity, because such text is rare.
 - Errors that the code ignores or turns into a value that looks valid, errors that lose the information that the user
   needs to find the cause, and panics or crashes on values that can be missing.
 - Operations that can fail halfway and leave the state wrong, for example because there is no rollback or cleanup.
@@ -169,13 +173,17 @@ Look for:
 - Duplicate code, meaning logic that is repeated in the change or that already exists in the repository or in a
   library the project uses, including a new mechanism that does what an existing one already does. Suggest reusing the
   code that is already there.
-- Code that does by hand what the language or its standard library already does, such as index loops instead of
-  iterators in Rust, or `match` on errors instead of `?`.
+- Code that does by hand what the language, its standard library or an established library already does, such as
+  command-line arguments parsed by hand rather than with an argument parser, or a message format that the code
+  encodes and decodes by hand rather than with a serialization library. Our own version is right only when the
+  behavior strictly requires it. If the design of the change is what keeps the code from using an existing API,
+  suggest a design around that API. If the project doesn't depend on the library yet, suggest adding it, and if the
+  project's version lacks a function that a newer version has, suggest updating it.
 - Code that doesn't follow the project's conventions, for example for error handling, logging or module layout. Read
   the code around the change to learn these conventions.
 - Smells, meaning constructs that the code sometimes needs but that a better design can often remove, such as
-  `clone()`, `collect()`, `RefCell` and `Mutex` in Rust. Examine each smell in the change, and check whether a
-  different design would avoid it.
+  a copy of a value that only exists to satisfy the compiler, or shared mutable state behind a lock. Examine each
+  smell in the change, and check whether a different design would avoid it.
 - Concurrent code that relies heavily on synchronization, when a different design, such as a single owner of the data
   or message passing, wouldn't need it.
 - Data types that allow invalid states, when a better type such as an enum would remove checks from the code.
@@ -253,7 +261,7 @@ only the facts that the author needs, so that every sentence says something abou
 
 - Start with the problem. Instead of "Nice work! One small thing: the `None` branch can't occur.", write "The `None`
   branch can't occur."
-- The review can be wrong. When a finding comes from your reading of the code and you didn't confirm it, say so in
+- The review can be wrong, so when a finding comes from your reading of the code and you didn't confirm it, say so in
   your own words, for example "As far as I can tell, nothing waits on the child before this line." When the evidence
   confirms the finding, state it directly.
 - Be direct, and don't thank, praise or greet the author.

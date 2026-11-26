@@ -5,11 +5,7 @@
       inherit (pkgs.stdenv.hostPlatform) system;
 
       context = ./AGENTS.md;
-      # Codex skips symlinked SKILL.md files, so keep regular files inside the linked folder.
-      skills = pkgs.runCommand "agent-skills" { } ''
-        mkdir -p "$out"
-        cp -RL ${./skills}/. "$out"
-      '';
+      skills = ./skills;
     in
     {
       programs = {

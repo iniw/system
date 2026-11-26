@@ -17,16 +17,16 @@ Read everything the idea touches and everything related to it, then work out the
 
 This is the most important step. The user's points are often parts of a single idea that they haven't named yet, and
 that idea is usually what they are looking for. Find what the points have in common, and check that the principle
-explains every one of them. Then use it to find the parts of the current state that disagree with it.
+explains every one of them. Then use the principle to find the parts of the current state that disagree with it.
 
 If you aren't sure, offer the possible principles rather than making one up.
 
-## 2. Present it
+## 2. Present the principle and the directions
 
 Cover the following, in this order, and skip any item for which you have nothing important to say:
 
 1. The principle, and how each of the user's points fits it.
-2. The problems it reveals in the current state.
+2. The problems that the principle reveals in the current state.
 3. The directions. If there is more than one, recommend one.
 4. A draft of what the result could look like.
 5. The effects that the user didn't mention, such as a rule that the idea conflicts with.

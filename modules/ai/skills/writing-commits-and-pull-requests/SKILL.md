@@ -84,8 +84,8 @@ interpret.
 
 ### Structure
 
-The text must be easy to read and have enough structure to guide the reader. It must still read as one explanation
-from start to finish, in which each part follows from the one before it.
+Give the text enough structure to guide the reader, but keep it one explanation from start to finish, in which each
+part follows from the one before it.
 
 A commit body is prose. Use markdown in it only for content that prose can't show well:
 
@@ -234,7 +234,8 @@ those places. If there are several templates, ask the user which one to use. If 
 same places in the organization's `.github` repository, because GitHub falls back to that one.
 
 Fill in each section of the template, and follow the repository's rules, for example about linked issues and changelog
-entries. Don't remove sections from the template or add sections that it doesn't have, with these exceptions:
+entries. Write changelog entries with the [`writing-changelogs`](../writing-changelogs/SKILL.md) skill. Don't remove
+sections from the template or add sections that it doesn't have, with these exceptions:
 
 - Keep a checklist with the original wording of each item. Tick an item only when it is true for this pull request,
   and leave the others unticked rather than rewording them to fit. Remove an item only if the template says that you

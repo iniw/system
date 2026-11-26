@@ -9,9 +9,9 @@ Follow all the steps below, in order.
 
 A request to address the review comments of a pull request authorizes you to commit fixes, push them without force and
 reply to comments from review bots, such as Greptile, Qodo or Copilot. Comments from people are part of a conversation
-that the user owns. For those comments, the request only covers checking them and planning the fixes, and the rest
-must wait for the user's approval (see step 3). The request never authorizes you to force push, resolve threads, submit
-a review, post a top-level comment on the pull request or change its description.
+that the user owns. For those comments, the request only covers checking them and planning the fixes, and you must
+wait for the user's approval before you fix them or reply to them (see step 3). The request never authorizes you to
+force push, resolve threads, submit a review, post a top-level comment on the pull request or change its description.
 
 If the user only asks you to check or triage the comments, stop after
 [step 3](#3-ask-the-user-about-comments-from-people) and report the verdicts and the plan, without changing code or
@@ -45,10 +45,10 @@ For all work on GitHub, use your GitHub tools.
    the review bots, not review feedback.
 3. Note whether each remaining comment comes from a person or from a bot. A bot account has the type `Bot` and usually
    a login that ends in `[bot]`. Treat an author that you can't classify as a person.
-4. Also read the review bodies and the general comments on the pull request
-   (`gh pr view <number> --json reviews,comments`), such as a bot's summary or a reviewer's general remarks, but only to
-   find problems that have no thread on a line of code. Check those problems like the others, but report them to the
-   user rather than replying, because a reply there would only repeat the replies in the threads.
+4. Also read the review bodies and the general comments on the pull request, such as a bot's summary or a reviewer's
+   general remarks (`gh pr view <number> --json reviews,comments`), but only to find problems that have no thread on a
+   line of code. Check those problems like the others, but report them to the user rather than replying, because a
+   reply there would only repeat the replies in the threads.
 
 ## 2. Check each comment against the code
 
@@ -60,14 +60,17 @@ For each group:
 - Check each claim against the code adversarially, without assuming that either the comments or the code are correct.
 - Say whether each claim is correct, incorrect or uncertain, and back the answer with references to the code.
 
-These checks don't depend on each other, so they can run in parallel in separate agents. Give each agent the comments
-of its group, the lines of code that each comment is about and the revision range of the pull request.
+These checks don't depend on each other, so you can run them in parallel in separate agents. Give each agent the
+comments of its group, the lines of code that each comment is about and the revision range of the pull request.
 
 Then decide for each group whether it asks for a valid change, and plan a fix for each valid group. Look at the valid
 groups together as well, because problems that look separate can have one cause in the structure or the design of the
 code. A change to the design that addresses all of them is often better than a separate small fix for each group, so
 plan that change instead, and say which groups it addresses. Keep each verdict, its reason and the plan in your notes
 for the task.
+
+A comment about how the code is written applies to every place in the pull request with the same problem, not only to
+the lines that the comment is on, so plan to fix all of them.
 
 ## 3. Ask the user about comments from people
 
