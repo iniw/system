@@ -54,7 +54,8 @@ A gap is a finding of the independent reviewer, or a check that either table nam
    ["Check the findings"](../review-pull-request/SKILL.md#4-check-the-findings) step describes.
 2. Run each check that a table names.
 3. Fix each real problem as [step 5](../implement-change/SKILL.md#5-review-the-change) of the `implement-change` skill
-   describes. If the commit with the problem is already pushed to a pull request, add a new commit on top instead.
+   describes. If the commit with the problem is already pushed to a pull request, add a new commit on top of that pull
+   request's branch instead.
 
 Close only the gaps of the change itself, and report a problem that the code had before the change, or that the
 request doesn't cover, as a follow-up. If a fix would alter behavior or an interface beyond the request, ask the user
@@ -73,10 +74,10 @@ whether to go on.
 
 ## 5. Test the final change
 
-Test the last commit against a live environment once more, as
-[step 4](../implement-change/SKILL.md#4-test-against-a-live-environment) of the `implement-change` skill describes,
-for example with the local build against the staging cluster with mirrord. Cover the main case and each case that a
-round fixed. If the test finds a problem, go back to step 3.
+Test the last commit of each branch against a live environment once more, because in a stack of pull requests, each
+branch is merged on its own. Test it as [step 4](../implement-change/SKILL.md#4-test-against-a-live-environment) of
+the `implement-change` skill describes, for example with the local build against the staging cluster with mirrord.
+Cover the main case and each case that a round fixed. If the test finds a problem, go back to step 3.
 
 ## 6. Report
 

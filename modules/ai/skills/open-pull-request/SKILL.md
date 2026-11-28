@@ -26,7 +26,9 @@ Whenever you write or change a commit message, or the title or description of th
 
 ## 1. Prepare the commits
 
-1. Find the commits of the change, with `git log origin/<base>..HEAD` in git or `jj log -r 'trunk()..@'` in jj.
+1. Find the commits of the change, with `git log origin/<base>..HEAD` in git or `jj log -r 'trunk()..@'` in jj. In a
+   stack of pull requests, the commits of each part start after the branch below it, as in
+   `git log <branch below>..<branch>` or `jj log -r '<bookmark below>..<bookmark>'`.
 2. Check that each commit message follows the
    [`writing-commits-and-pull-requests`](../writing-commits-and-pull-requests/SKILL.md) skill, and fix any that don't.
    Both git and jj open an editor unless you pass the message, so pass it:
@@ -73,7 +75,9 @@ they need a rebase instead, ask the user first, because a rebase needs a force p
    ```
 
 2. If a check fails, read its logs and find the cause.
-   - If the change caused the failure, fix it in a new commit and push again, without force.
+   - If the change caused the failure, fix it in a new commit and push again, without force. In a stack of pull
+     requests, the commit that caused the failure can be in a pull request below this one. Then add the fix to that
+     pull request's branch, and bring it into the branches above as [step 2](#2-create-the-pull-request) describes.
    - If the failure is unrelated to the change, such as a flaky test or a problem with the CI system, tell the user and
      leave the code alone.
 3. Repeat this step until every check passes, or until the only checks that fail are unrelated to the change.

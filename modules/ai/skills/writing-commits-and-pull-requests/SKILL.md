@@ -225,6 +225,9 @@ When the pull request has many commits, explain the idea that connects them, rat
 Each commit message already explains its commit, so the description shouldn't list the commits or summarize them one
 by one.
 
+When the pull request is part of a stack, say at the start which part of the larger change it is, and what it leaves
+to the other pull requests in the stack.
+
 ### Template
 
 Find the repository's pull request template before you write the description, because `gh pr create --body-file`

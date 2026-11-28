@@ -1,6 +1,6 @@
 ---
 name: implement-change
-description: Implements a feature, a bug fix or an issue end to end. Finds how to implement it, agrees on the approach with the user when the choice matters, writes it as atomic commits, tests it against a live environment and repeats reviews, fixing the findings that the user chooses, until the reviews find no important problems. Use when asked to implement, build, fix or do a feature or issue end to end.
+description: Implements a feature, a bug fix or an issue end to end. Finds how to implement it, agrees on the approach with the user when the choice matters, writes it as incremental commits, tests it against a live environment and repeats reviews, fixing the findings that the user chooses, until the reviews find no important problems. Use when asked to implement, build, fix or do a feature or issue end to end.
 ---
 
 # Implementing changes end to end
@@ -92,45 +92,40 @@ approach only needs a mention in the report.
 Before you write the first commit, read what the reviewers in [step 5](#5-review-the-change) judge the code by, and
 write the code to meet it from the start, because each finding costs a round of review and a rewrite of the history.
 
-Split the work into [atomic commits](#atomic-commits), and write them one at a time:
+Split the work into [incremental commits](#incremental-commits), and write them one at a time:
 
 1. Start each commit from a working copy that has no other changes, and don't commit changes that you didn't make.
 2. Write the change for that commit only. Then read its diff as a reviewer would, and fix what a reviewer would find.
 3. Commit it. Whenever you write or change a commit message, in this step or a later one, follow the
    [`writing-commits-and-pull-requests`](../writing-commits-and-pull-requests/SKILL.md) skill.
 
-If you need to change an earlier commit, make the change in the commit where it belongs rather than in the last one.
-If that commit is already pushed to a pull request, add a new commit on top instead, because changing a pushed commit
-needs a force push. [Check the commits](#check-the-commits) describes what to check after you change an earlier commit.
+If you need to change an earlier commit, for example to fix a problem that a check or a review found, make the change
+in the commit where it belongs rather than in the last one. If that commit is already pushed to a pull request, add a
+new commit on top of that pull request's branch instead, because changing a pushed commit needs a force push. In a
+stack of pull requests, then bring the fix into the branches above it, as the
+[`open-pull-request`](../open-pull-request/SKILL.md#2-create-the-pull-request) skill describes for stacks. Then run
+the full build, linters and tests at the last commit of each branch (each bookmark in jj), because in a stack of pull
+requests, each branch is merged on its own.
 
-The table below gives the git and jj commands for these tasks and for checking the commits. Pass the message or the
-plan on the command line, so that no command waits for an editor.
+The table below gives the git and jj commands for these tasks. Pass the message or the plan on the command line, so
+that no command waits for an editor.
 
-| Task                              | git                                                                  | jj                                                                             |
-| --------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Commit the current change         | `git add` the files, then `git commit -F <message file>`             | `jj commit -m "..."`                                                           |
-| Move a fix into an earlier commit | `git commit --fixup=<commit>`, then `git rebase --autosquash <base>` | `jj squash --into <revision> -u` or `jj absorb`                                |
-| Check out an earlier commit       | `git switch --detach <commit>`                                       | `jj new <revision>` to check it, or `jj edit <revision>` to change it in place |
-| Go back to the last commit        | `git switch <branch>`                                                | `jj new <change ID of the last revision>`                                      |
+| Task                              | git                                                                  | jj                                              |
+| --------------------------------- | -------------------------------------------------------------------- | ----------------------------------------------- |
+| Commit the current change         | `git add` the files, then `git commit -F <message file>`             | `jj commit -m "..."`                            |
+| Move a fix into an earlier commit | `git commit --fixup=<commit>`, then `git rebase --autosquash <base>` | `jj squash --into <revision> -u` or `jj absorb` |
 
-### Atomic commits
+### Incremental commits
 
-An atomic commit is one logical change that works on its own: the project builds, and its linters and tests pass, at
-that commit without any of the commits that come after it. A history of atomic commits lets a reviewer follow the change
-one step at a time, and lets someone who finds a commit later, for example with `git bisect`, understand why it exists.
+Incremental commits are a series of commits that each take the change one step further, such as a refactor that
+prepares the code, followed by the behavior change that builds on it. The series is there to make the change easy to
+review: a reviewer should be able to read the commits one at a time and understand each step from its diff and its
+message.
 
-### Check the commits
-
-You make each commit atomic while you write it, as [step 3](#3-write-the-code) describes, so don't go back to check the
-earlier commits again, for example after a rebase or after you move a fix into an earlier commit, unless the user asks
-for it. Running the checks again at every earlier commit takes far longer than the rest of the work. Run the full
-build, linters and tests at the last commit.
-
-When a check or a review finds a problem that an earlier commit introduced:
-
-1. Find the commit that introduced the problem, and fix it in that commit.
-2. Run the checks that the fix affects at that commit.
-3. Go back to the last commit, and run the full build, linters and tests there again.
+Each commit should only add to the commits before it, and never rewrite or remove what an earlier commit in the series
+added, because a reviewer would then read code that a later commit throws away. So when later work shows that an
+earlier commit is wrong or incomplete, change that earlier commit rather than adding a commit that corrects it, and
+rewrite the history this way throughout the work.
 
 ## 4. Test against a live environment
 
@@ -144,8 +139,7 @@ what the request asks for.
 - If a test finds a bug:
   1. Fix it in the commit that introduced it.
   2. In the same commit, add a regression test that fails without the fix and passes with it.
-  3. Run the checks at that commit and at the last commit, as [Check the commits](#check-the-commits) describes, and
-     test again.
+  3. Run the full build, linters and tests at the last commit of each branch, and test again.
 
 If the change spans several repositories, test the combination with local builds of every repository, not with a
 released version that the build fetches.
@@ -176,8 +170,8 @@ that the change is tested if you didn't test it, and never claim that it works b
    one: real, possibly real or wrong, and why. Wait for the user to say which findings to fix, because the user may
    choose to leave some of them for later.
 3. Fix the findings that the user chose by rewriting the history, so that each fix goes into the commit that has the
-   problem, as [Check the commits](#check-the-commits) describes. Only create a new commit if the fix doesn't belong in
-   any existing one.
+   problem, as [step 3](#3-write-the-code) describes. Only create a new commit if the fix doesn't belong in any
+   existing one.
    A finding about how the code is written applies to every place in the change with the same problem, not only to
    the lines that the finding names, so fix all of them.
 4. For each bug you fix, add a regression test in the same commit as the fix. The test must fail without the fix and
@@ -205,9 +199,9 @@ Look for:
   or a comment that a later commit makes wrong.
 - Comments that only repeat the code, and non-obvious code with no comment that explains why it is that way.
 - Code that is commented out, and TODO comments that don't say enough to act on.
-- Commits that aren't [atomic](#atomic-commits), such as a refactor and a behavior change in one commit, a fix that
-  comes in a later commit than the bug, a commit that uses code from a later one, or two commits that only make sense
-  together.
+- Commits that a reviewer can't follow as [incremental](#incremental-commits) steps, such as a refactor and a behavior
+  change in one commit, or a commit that rewrites or removes what an earlier commit in the series added, for example
+  a fix for a bug that an earlier commit introduced.
 - Lines that a commit reformats or reorders without otherwise changing them, which make its diff harder to read.
 
 Judge how important a finding is by what it costs a reader, not by whether it changes what the code does. A finding is
@@ -216,10 +210,6 @@ a sentence means, checking whether two texts that say the same thing differ, or 
 report a preference whose cost to the reader you can't name, but mark it as minor and say why it is better. Show the
 rewritten text or the new split of the commits for each finding.
 
-Judge whether each commit is atomic from its diff, by the signs that the list above gives for commits that aren't
-atomic. Don't build, test or check out the earlier commits to judge this, because the author makes each commit
-atomic while writing it.
-
 ## 6. Report
 
 Tell the user:
@@ -227,6 +217,6 @@ Tell the user:
 - The list of commits, with one line per commit about what it does.
 - The approach, if you chose it without asking, and anything that existing users or clients will notice.
 - How you tested the change, and the results, including the checks that failed or that you couldn't run.
-- The earlier commits that you went back to fix, and the checks that you ran at them.
+- The earlier commits that you went back to fix.
 - The review findings that you didn't fix, and why.
 - The follow-ups that you found but left out of the change.

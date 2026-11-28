@@ -83,9 +83,9 @@ If you can't tell whether a comment is valid, explain what is unclear and ask th
 
 ## 4. Fix the valid comments
 
-1. Make each fix in a new commit on top of the pull request, with one commit per group of comments, unless several
-   groups share one fix. Each reply can then point to the commit that answers it. Write the commit messages with the
-   [`writing-commits-and-pull-requests`](../writing-commits-and-pull-requests/SKILL.md) skill.
+1. Make each fix in a new commit on top of the pull request's branch, with one commit per group of comments, unless
+   several groups share one fix. Each reply can then point to the commit that answers it. Write the commit messages
+   with the [`writing-commits-and-pull-requests`](../writing-commits-and-pull-requests/SKILL.md) skill.
 2. Run the checks that the fix can affect.
 3. If a fix would change behavior or interfaces beyond what the pull request is meant to change, stop and ask the user
    rather than choosing an approach yourself.
@@ -93,7 +93,8 @@ If you can't tell whether a comment is valid, explain what is unclear and ask th
    for approval before you change it on GitHub.
 5. In jj, first move the branch's bookmark to the new commits, as the
    [`open-pull-request`](../open-pull-request/SKILL.md) skill describes. Then push without force. If the push would
-   need a force push, stop and tell the user.
+   need a force push, stop and tell the user. If the pull request is part of a stack, bring the fixes into the pull
+   requests above it as that skill describes for stacks.
 
 ## 5. Reply in each thread
 
