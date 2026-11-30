@@ -9,6 +9,14 @@
     in
     {
       programs = {
+        antigravity-cli = {
+          enable = true;
+
+          context.AGENTS = context;
+
+          inherit skills;
+        };
+
         codex = {
           enable = true;
 

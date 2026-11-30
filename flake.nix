@@ -55,7 +55,16 @@
         |> lib.foldr lib.recursiveUpdate { };
 
       forAllSystems =
-        f: lib.genAttrs lib.systems.flakeExposed (system: f inputs.nixpkgs.legacyPackages.${system});
+        f:
+        lib.genAttrs lib.systems.flakeExposed (
+          system:
+          f (
+            import inputs.nixpkgs {
+              inherit system;
+              config.allowUnfree = true;
+            }
+          )
+        );
     in
     {
       inherit (hosts) darwinConfigurations nixosConfigurations;
@@ -80,6 +89,7 @@
       packages = forAllSystems (
         pkgs:
         lib.optionalAttrs (pkgs.stdenv.hostPlatform.isDarwin) {
+          rex = pkgs.callPackage ./pkgs/rex.nix { };
           seeleseek = pkgs.callPackage ./pkgs/seeleseek.nix { };
           space-rabbit = pkgs.callPackage ./pkgs/space-rabbit.nix { };
         }
