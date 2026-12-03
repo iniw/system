@@ -7,13 +7,8 @@
         add_newline = false;
 
         format = ''
-          [╭](white)$hostname$time$directory$nix_shell$cmd_duration$status$fill[─](white)
+          [╭](white)$hostname$time$directory$nix_shell$cmd_duration$status
           [╰](white)[❯](blue) '';
-
-        fill = {
-          symbol = "─";
-          style = "white";
-        };
 
         hostname = {
           format = "[─](white) [$hostname]($style) ";
