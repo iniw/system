@@ -48,10 +48,11 @@ Use `itertools` whenever an iterator chain needs more than the standard library 
 temporary collection. It has many helpers, among them `collect_vec`, `join`, `sorted`, `unique`, `exactly_one`,
 `tuple_windows` and `partition_map`. For example:
 
-| Avoid                                                                     | Prefer                                                                  |
-| ------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `.collect::<Vec<_>>()`                                                    | `.collect_vec()`                                                        |
-| `let unique: HashSet<_> = all.iter().collect();` only to check for duplicates | `all.iter().all_unique()`                                           |
+| Avoid                                                                         | Prefer                                                                  |
+| ----------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `.collect::<Vec<_>>()` or `let foo: Vec<_> = bar.collect();`                  | `.collect_vec()`                                                        |
+| `.collect::<Vec<_>>().join(", ")`                                             | `.join(", ")`                                                           |
+| `let unique: HashSet<_> = all.iter().collect();` only to check for duplicates | `all.iter().all_unique()`                                               |
 
 ## Derive macros
 
@@ -70,8 +71,9 @@ a field. It derives, among others, `From`, `Into`, `AsRef`, `Deref`, `Display`, 
 arithmetic operators, such as `Add` and `Sum`:
 
 ```rust
-#[derive(Clone, Copy, derive_more::Add, derive_more::Display, derive_more::From)]
-struct Columns(u16);
+#[derive(Clone, derive_more::AsRef, derive_more::Deref, derive_more::Display)]
+#[as_ref(str)]
+struct Slug(String);
 ```
 
 ### Enums and their names
@@ -172,30 +174,37 @@ enum Event {
 
 ### Values
 
-Give values that share a representation but mean different things their own types, so that they can't be passed in
-each other's place. A comment that only says what a plain number counts is a sign that the number wants a type. In
-the `Resize` variant above, the comments say that `width` counts columns and `height` counts rows, but nothing stops
-code from passing a height as the width. With a type for each, the compiler stops it, and the comments become
-unnecessary:
+Check a value once, where it enters the program, and keep the validated value in a type that guarantees the invariant,
+rather than checking the value again wherever the code uses it. Use a standard type when one already encodes the
+invariant, such as `NonZeroUsize` for a count that can't be zero, or parse a configuration into a struct whose fields
+have the right types.
+
+When no existing type fits, define a newtype wrapper with a private inner field and a public fallible constructor that
+checks the invariant:
 
 ```rust
-struct Columns(u16);
+#[derive(Debug, Clone, Copy, PartialEq, PartialOrd, derive_more::Display)]
+pub struct Opacity(f32);
 
-struct Rows(u16);
+impl Opacity {
+    pub fn new(value: f32) -> Option<Self> {
+        (0.0..=1.0).contains(&value).then_some(Self(value))
+    }
 
-enum Event {
-    …
-
-    /// The terminal changed its size.
-    Resize { width: Columns, height: Rows },
+    pub fn get(self) -> f32 {
+        self.0
+    }
 }
 ```
 
-[`derive_more`](#conversions-and-operators) derives the conversions and operators that such types need.
+A newtype should encode an invariant rather than trivially wrapping data without restricting it. Because the inner
+field is private and only `Opacity::new` creates an `Opacity`, every function that takes one can rely on it being a
+valid value in `0.0..=1.0` (and never `NaN`) without checking it again. [`derive_more`](#conversions-and-operators)
+derives forwarding impls such as `AsRef`, `Deref` and `Display` without exposing an unchecked `From`.
 
-Check a value once, where it enters the program, and keep the result in a type that guarantees it, rather than
-checking the value again wherever the code uses it. For example, parse a configuration into a struct whose fields have
-the right types, or take a `NonZeroUsize` for a count that can't be zero.
+A newtype can also keep its constructor private so that only one owner can create values of it. For example, an
+`Arena<T>` can return a typed ID whose constructor is private to the arena module, guaranteeing that callers can't
+construct an arbitrary ID or index an `Arena<T>` with an ID from an `Arena<U>`.
 
 ### Order of calls
 
@@ -280,11 +289,15 @@ and the chain of causes. Prefer to add the context as a field of a variant, as `
 
 ## Functions and modules
 
-### Methods
+### Encapsulation
 
-Put behavior on the type that it belongs to. A function whose only parameter is a reference to a type, such as
-`fn is_expired(session: &Session)`, should be a method of that type. Functions that start and stop a server, such as
-`start_server` and `stop_server`, should be methods of a `Server` type.
+In Rust, free functions are the exception rather than the default. Behavior should generally live as a method on a
+struct, enum or trait, so that data and the operations on it stay encapsulated together. A function whose parameter is
+a reference to a type, such as `fn is_expired(session: &Session)`, should be a method of that type. Functions that
+manage a resource's lifecycle, such as `start_server` and `stop_server`, should be methods of a `Server` type.
+
+Reserve free functions for computations that run end to end on their own, such as a task body passed to `tokio::spawn`
+or `std::thread::spawn`, or a module's entry point that constructs and wires up its types.
 
 ### Wrappers
 
@@ -334,6 +347,7 @@ For example:
 | A parameter of type `&String`, `&Vec<T>` or `&Box<T>`                           | `&str`, `&[T]` or `&T`, so that callers don't need to allocate the owned type |
 | `.to_string()` or `.to_owned()` on an argument that the function only reads     | The borrowed value                                                           |
 | `s.push_str(&format!(...))`                                                     | `write!(s, ...)`, which writes into `s` without a temporary `String`         |
+| Boxing (`Box<dyn …>`) or `.collect()`ing only to unify two types across branches | `Either` (for example from `either`, `itertools` or `futures::future`), which unifies two concrete types without allocating |
 
 ### Copies
 
@@ -342,6 +356,7 @@ For example:
 | Avoid                                                                           | Prefer                                                                       |
 | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | `.clone()` of a value that the code doesn't use afterwards                      | A move of the value                                                          |
+| Taking a reference only to `.clone()`, `.to_owned()` or `.to_string()` it       | Taking the owned value, so callers that already own it can move it without copying |
 | `.to_vec()` of a slice only to iterate over it                                  | An iteration over the slice                                                  |
 | `Arc<T>` for a value that never leaves its thread                               | `Rc<T>`, or a reference                                                      |
 
@@ -366,25 +381,52 @@ Put an empty line between the members of a struct, enum, trait or `impl` block w
 attributes or more than one line. Short members without doc comments, such as the fields of a
 `Point { x: f64, y: f64 }`, can stay together.
 
-Put an empty line between the parts of a function body: the setup at the start, each step of the work, and the return
-value at the end. So a function body that has more than one part should end with an empty line and then its return
-value:
+Put an empty line between each logical section of a function body, such as setup, each distinct step of the work, and
+the return value at the end, so that each phase stands out on its own:
 
 ```rust
 fn summary(sessions: &[Session]) -> Summary {
+    // Setup
     let now = Instant::now();
 
+    // First step
     let active = sessions.iter().filter(|session| session.is_active(now)).count();
     let idle = sessions.len() - active;
 
-    Summary { active, idle }
+    // Second step
+    let longest = sessions
+        .iter()
+        .filter_map(|session| session.duration(now))
+        .max();
+
+    // Return value
+    Summary { active, idle, longest }
 }
 ```
 
 ### Order of declarations
 
-Put the `use` declarations at the top of the file, and the `mod` declarations after them, including
-`#[cfg(test)] mod tests;`.
+Order a file from top to bottom by its importance to a caller of the module, so that a reader can understand the API
+by reading the file straight through from the top:
+
+- Put `use` declarations at the top of the file, and `mod` declarations after them, including `#[cfg(test)] mod tests;`.
+- Put public (`pub`) items before private items.
+- Start the public section with the module's entry point or main type, meaning the item that a caller uses first, such
+  as a `connect` function or the primary struct of the module.
+- Follow each item with the supporting types that it takes or returns, in the order they appear in its signature, and
+  put public constants after the types and functions that use them.
+- Place each type's `impl` blocks right after its definition, with inherent `impl` blocks before trait `impl`s. Inside
+  an `impl` block, put public methods before private helper methods, ordered from constructors and entry points through
+  the main operations in the order a caller uses them.
+- Put private implementation details after the public API in the same top-down order: internal types with their `impl`
+  blocks first, then private helper functions (high-level before low-level), and private constants at the bottom of the
+  file.
+
+### String literals
+
+| Avoid                                                     | Prefer                                                        |
+| --------------------------------------------------------- | ------------------------------------------------------------- |
+| Multiline strings written with `\n` escapes (`"a\nb\nc"`) | Multiline raw string literals (`r#"..."#`) with real newlines |
 
 ## Tests
 

@@ -12,6 +12,8 @@
         antigravity-cli = {
           enable = true;
 
+          mutableSettings = true;
+
           context.AGENTS = context;
 
           inherit skills;
@@ -20,11 +22,15 @@
         codex = {
           enable = true;
 
+          mutableSettings = true;
+
           inherit context skills;
         };
 
         claude-code = {
           enable = true;
+
+          mutableSettings = true;
 
           inherit context skills;
 
@@ -36,8 +42,6 @@
 
             autoMemoryEnabled = false;
           };
-
-          mutableSettings = true;
         };
 
         git.ignores = [

@@ -1,27 +1,39 @@
 ---
-name: review-pull-request
-description: Reviews a GitHub pull request with adversarial reviewers, each a separate agent with a fresh context, then checks that each finding is real. Use when asked to review a pull request. Also use each time before you start an agent to review a pull request or a local change.
+name: review-change
+description: Reviews a local change or a GitHub pull request with adversarial reviewers, each a separate agent with a fresh context, then checks that each finding is real. Use when asked to review a pull request or a local change, and each time before you start an agent to review a change.
 ---
 
-# Reviewing pull requests
+# Reviewing changes
 
 Follow all the steps below, in order. A review is read-only: unless the user asks, don't fix the problems that it
 finds, don't push and don't post anything on GitHub.
 
-For all work on GitHub, such as reading the pull request, its checks and its comments, use your GitHub tools.
+For all work on GitHub, such as reading a pull request, its checks and its comments, use your GitHub tools.
 
-## 1. Read the pull request
+## 1. Gather context
+
+The reviewers need to know what the change must do so that they can recognize wrong behavior.
+
+### For a pull request
 
 1. Read the title, the description, the linked issues and the CI checks of the pull request, and read any Linear issue
-   with the Linear tools. The reviewers need this context to recognize wrong behavior.
+   with the Linear tools.
 2. Read the comments and review threads on the pull request. Don't report a problem that a comment already reports.
    If you find out more about such a problem, for example that it is worse than the comment says or that it has more
    causes or effects, report it and say which comment it builds on.
 
-## 2. Check out the pull request
+### For a local change
 
-The reviewers must read the full code, not only the diff. If the current directory isn't a clone of the pull request's
-repository, ask the user where the clone is.
+Gather what the change must do from the user's request, any linked Linear or GitHub issue, and the agreed approach if
+there is one.
+
+## 2. Prepare the review checkout
+
+The reviewers must read the full code, not only the diff.
+
+### For a pull request
+
+If the current directory isn't a clone of the pull request's repository, ask the user where the clone is.
 
 Don't check out the pull request in the current working copy, because the user may have work in it. Check it out in a
 separate worktree (git) or workspace (jj) in a temporary directory outside the repository instead. `$base` is the pull
@@ -43,10 +55,16 @@ branch, which would conflict with the pull request's branch if the user has that
 The reviewers read the code in the review checkout with their usual tools, so pass them its path. Remove the review
 checkout when the review is done.
 
+### For a local change
+
+The review checkout is the current working copy, so no separate checkout is needed. The revision range is the commits
+of the change, from the base branch to the last commit, and `$head` is the commit ID of the last commit. Pass the
+reviewers the working copy's path. They read the code in it and must not change it.
+
 ## 3. Start the reviewers
 
-Start one reviewer per category in [Categories](#categories), all in parallel. A reviewer is a separate agent. Give
-each reviewer a high reasoning effort, and set its model explicitly rather than relying on the default:
+Start one reviewer per applicable category in [Categories](#categories), all in parallel. A reviewer is a separate
+agent. Give each reviewer a high reasoning effort, and set its model explicitly rather than relying on the default:
 
 - For Claude Code, use Fable 5.2 (`claude-fable-5-2`).
 - For Codex, use GPT-6.2 Astra (`gpt-6.2-astra`).
@@ -61,11 +79,12 @@ with you.
 
 Pass each reviewer:
 
-- The path of the review checkout, the revision range, the commit ID of the pull request's head, and what the pull
-  request must do.
-- The problems that comments on the pull request already report.
+- The path of the review checkout, the revision range, the commit ID `$head` (the pull request's head, or the last
+  commit of a local change), and what the change must do. For a local change with an agreed approach, tell the
+  reviewers to also report where the approach itself is wrong.
+- For a pull request, the problems that comments on the pull request already report.
 - The full text of its category from [Categories](#categories). The reviewer can't see this skill, so the name of the
-  category alone isn't enough. Adapt the text to the pull request, for example to its language.
+  category alone isn't enough. Adapt the text to the change, for example to its language.
 - The skills that apply to the code, by name and by path, with the instruction to read them before it starts. A
   reviewer doesn't load a skill unless you tell it to. Always include [`designing-tests`](../designing-tests/SKILL.md),
   and the skill for each language of the change, such as [`writing-rust`](../writing-rust/SKILL.md) for Rust code,
@@ -83,8 +102,8 @@ Tell each reviewer to:
 3. Change code only when that is needed to find or confirm a specific problem, and only in its own temporary checkout,
    never in the review checkout. For example, it can write a test that checks whether the change handles an edge case.
    Commands that rewrite tracked files, such as formatters and code generators, also count as changing code. It should
-   create the checkout from the commit ID `$head` of the pull request's head, in a temporary directory outside the
-   repository, with a name `$name` that no other reviewer uses:
+   create the checkout from the commit ID `$head` of the change, in a temporary directory outside the repository, with
+   a name `$name` that no other reviewer uses:
    - In git, it should run `git worktree add --detach $directory $head`, and `git worktree remove --force $directory`
      when it no longer needs the checkout.
    - In jj, it should run `jj workspace add --name $name -r $head $directory`. When it no longer needs the checkout,
@@ -93,13 +112,16 @@ Tell each reviewer to:
 4. Look only for problems in its own category and ignore everything else. The problems listed in the category are
    examples, so it must also look for other problems of the same kind.
 5. Be adversarial, examining the change critically instead of assuming it is correct.
-6. Skip any problem that a comment on the pull request already reports, unless it finds out more about that problem.
-7. Leave the commits of the pull request and the pull request itself unchanged, and post no comments on GitHub.
+6. For a pull request, skip any problem that a comment on the pull request already reports, unless it finds out more
+   about that problem.
+7. Leave the commits of the change unchanged, and for a pull request, leave the pull request itself unchanged and post
+   no comments on GitHub.
 8. Report these details for each problem it finds:
    - The location, as file, line and commit.
    - The problem.
    - A specific case that shows the problem. For a bug, that means the input or state, and the wrong result.
-   - How it confirmed the problem, if it ran something to do so. See [Evidence](#evidence).
+   - The [evidence](#evidence) that confirms the problem, or a note that the finding comes from reading the code
+     without hard evidence.
    - Whether the problem is important or minor.
    - A possible fix.
 9. List the important checks it ran that found no problem, such as running the program against a cluster and seeing
@@ -109,8 +131,17 @@ Tell each reviewer to:
 
 ### Evidence
 
-The author of the pull request must be able to see that a finding is real and to repeat the check. So whenever a
-reviewer runs something to confirm a problem or to check the change, it must report:
+Confirm findings with hard evidence whenever possible, because hard evidence proves that a finding is real and lets the
+author or the agent addressing the review trust it and act on it directly without checking it again from scratch. Hard
+evidence is an observed result rather than an argument from reading the code, such as a failing test, a minimal
+reproduction with its output, a benchmark measurement, logs or a screenshot.
+
+Hard evidence isn't always possible, for example for a design issue, a style problem or a race condition that can't be
+reproduced reliably. When a finding has no hard evidence, say so clearly, because the author or addressing agent must
+then verify it themselves.
+
+Whenever a reviewer runs something to produce evidence or to check the change, it must include enough to repeat the
+check:
 
 - The full code of each test, script or small program it wrote, and where it put each one, such as the test's file.
   It removes its checkout at the end, so the code must be in the report.
@@ -120,11 +151,16 @@ reviewer runs something to confirm a problem or to check the change, it must rep
 
 ### Categories
 
+What each category looks for depends on the kind of change. The examples below target application code, so they won't
+always fit other work such as build-system configuration, CI workflows or infrastructure. Adapt what you investigate in
+each category to the kind of change, and skip examples that don't apply. For some work, such as writing documentation,
+entire categories don't apply at all, so skip those categories instead of starting reviewers for them.
+
 #### Bugs
 
-Find the cases where the code doesn't do what it should. The pull request, its description and its linked issues
-describe what the code should do. A bug is only real if a specific case shows it, meaning an input or a state and the
-wrong result, so don't report a bug without such a case.
+Find the cases where the code doesn't do what it should. The pull request, its description and its linked issues, or
+the request and approach for a local change, describe what the code should do. A bug is only real if a specific case
+shows it, meaning an input or a state and the wrong result, so don't report a bug without such a case.
 
 Look for:
 
@@ -140,8 +176,8 @@ Look for:
   cancelled halfway, and retries of operations that must only happen once.
 - Resources that the code never releases, such as files, connections or tasks, and operations that can wait forever
   because they have no timeout.
-- Changes that break things that the pull request doesn't touch, such as callers that expect the old behavior, stored
-  data, configuration and migrations.
+- Changes that break things that the change doesn't touch, such as callers that expect the old behavior, stored data,
+  configuration and migrations.
 - Changes that break compatibility between versions, such as a changed wire format, CLI flag, configuration option or
   public API, when an old client talks to a new server or a new client talks to an old one.
 - Security problems, such as unvalidated input from users or the network, missing permission checks, and secrets in
@@ -154,6 +190,10 @@ Check that the code is easy to read, understand and change. A reader should be a
 and someone who changes it later shouldn't have to work around it. Code that is simple and well designed also has
 fewer places where a bug can go unnoticed.
 
+One way to find a simpler design is to ask how much of the code you could remove while keeping the same behavior. That
+question separates the code that produces the behavior from code that a simpler design wouldn't need, such as wrappers,
+conversions, intermediate types or state tracking.
+
 The topics below are closely related. Code that isn't idiomatic is often more complex than it needs to be. A smell,
 described below, often points to a problem in the design. When you find a problem, look for its cause in the design,
 and suggest a fix for the cause rather than only for the symptom.
@@ -165,7 +205,7 @@ read.
 Look for:
 
 - Changes that go beyond the request, such as files and interfaces that no part of the request needs, and refactors,
-  renames or reformatting that the change doesn't need. Suggest moving these to a separate pull request.
+  renames or reformatting that the change doesn't need. Suggest moving these to a separate change or pull request.
 - Unnecessary code, such as dead code, parameters and configuration that nothing uses, checks that can never fail, and
   code that handles states that can't happen.
 - Abstractions that don't help, such as interfaces, traits or generics that have only one implementation and make no
@@ -222,9 +262,43 @@ Look for:
 Report all work that could be avoided or made faster, even when the effect is small, and estimate how large the
 effect is for each finding.
 
+#### Presentation
+
+Only use this category when reviewing a change authored by you or the user, rather than someone else's pull request.
+Pass this reviewer the [`writing-commits-and-pull-requests`](../writing-commits-and-pull-requests/SKILL.md) skill by
+name and path.
+
+Check that a reader can follow the change easily through its text, the layout of its code and the commits that split
+it into steps. "Text" here means everything that the change adds or changes for a person or an agent to read, such as
+the names of functions, types, variables and other symbols, comments and doc comments, commit messages, log and error
+messages, help text and documentation. All of this text should be simple to read and should describe accurately what
+it refers to. The other categories judge what the code does and how it is built, but this category only judges how
+easily a reader can follow the change.
+
+Look for:
+
+- Text that breaks the rules in the Writing section of the global user guidelines, and commit messages that break the
+  rules of the [`writing-commits-and-pull-requests`](../writing-commits-and-pull-requests/SKILL.md) skill.
+- Text that doesn't describe accurately what it refers to, such as a name that no longer fits what its function does,
+  or a comment that a later commit makes wrong.
+- Comments that only repeat the code, and non-obvious code with no comment that explains why it is that way.
+- Code that is commented out, and TODO comments that don't say enough to act on.
+- Commits that a reviewer can't follow as [incremental](../implement-change/SKILL.md#incremental-commits) steps, such as
+  a refactor and a behavior change in one commit, or a commit that rewrites or removes what an earlier commit in the
+  series added, for example a fix for a bug that an earlier commit introduced.
+- Lines that a commit reformats or reorders without otherwise changing them, which make its diff harder to read.
+
+Judge how important a finding is by what it costs a reader, not by whether it changes what the code does. A finding is
+important whenever it makes the reader do work that clearer text or commits would save them, such as working out what
+a sentence means, checking whether two texts that say the same thing differ, or correcting a wrong idea. You can also
+report a preference whose cost to the reader you can't name, but mark it as minor and say why it is better. Show the
+rewritten text or the new split of the commits for each finding.
+
 ## 4. Check the findings
 
-Read each finding and check it against the code to make sure it is real, without assuming that the reviewer is right.
+If a reviewer confirmed a finding with hard [evidence](#evidence), such as a failing test or reproduction output, trust
+that evidence instead of checking the finding again. For findings without hard evidence, check each one against the
+code to make sure it is real, without assuming that the reviewer is right.
 
 Keep the findings that turn out not to be real, because the report must list them along with the reason each one is
 not real.
@@ -236,7 +310,7 @@ evidence from the reviewers as well, because you need it for the report and for 
 
 Tell the user:
 
-- The CI checks that fail, if any.
+- For a pull request, the CI checks that fail, if any.
 - The real findings, most important first. For each one, give its location as file, line and commit, the problem, how
   it was confirmed and a possible fix.
 - The important checks that found no problem.
@@ -244,7 +318,7 @@ Tell the user:
 
 ## 6. Post the review
 
-Only do this step if the user asks you to post the review.
+Only do this step for a pull request, and only if the user asks you to post the review.
 
 1. Write the [comments](#comments).
 2. Write the [body of the review](#body-of-the-review).
@@ -275,11 +349,14 @@ Write one comment for each finding that the user wants to post.
 
 - Make each comment about one thing only. If a finding contains more than one problem or idea, split it into several
   comments.
+
 - State the finding, the case that shows it and a possible fix in a few words or sentences, without repeating what the
   code or another comment already shows.
+
 - Include the [evidence](#evidence), so that the author can see the problem and repeat the check. If a test shows the
   problem, include the test so that the author can add it to the pull request. Wrap long code and long output in a
   `<details>` block.
+
 - Link each file, function or other piece of code that the comment mentions to its location on GitHub with a permalink,
   so that the author can find it easily. For code that the pull request doesn't change, link to the pull request's base
   commit, and for code that it adds or changes, link to its head commit. Use the name of the code as the link text, for
@@ -300,3 +377,12 @@ If there are no such findings, leave the body empty.
 - Approve if there are no findings, if all the findings are minor, or if they can be fixed in a later pull request.
 - Request changes if there are important findings that the pull request must fix before it is merged.
 - Comment if you aren't sure which of the two to choose.
+
+## 7. Address the findings
+
+This step applies only when the change belongs to you or the user (such as a local change or the user's own pull
+request), rather than someone else's pull request, and the review found real problems.
+
+Offer to address the findings with the [`address-comments`](../address-comments/SKILL.md) skill, and wait for the user
+to confirm which ones to fix. If the user has already asked you to fix what the review finds, or to proceed without
+stopping to ask questions, address the findings directly with [`address-comments`](../address-comments/SKILL.md).

@@ -42,14 +42,17 @@ Whenever you write or change a commit message, or the title or description of th
 1. Write the title and the description with the
    [`writing-commits-and-pull-requests`](../writing-commits-and-pull-requests/SKILL.md) skill, and save the description
    to a file outside the repository, for example in your scratchpad directory.
+
 2. Choose the name of the branch. If the change is for a Linear issue, use the branch name that Linear suggests: the
    `branchName` field of the issue in your Linear tools, or the "Copy git branch name" action on the issue's page. If
    the change already has a branch, rename it rather than creating another one, with `git branch -m <new name>` in git
    or `jj bookmark rename <old name> <new name>` in jj.
+
 3. Push the branch:
    - In git, `git push origin HEAD:refs/heads/<branch>`, which works whether or not a local branch has that name.
    - In jj, `jj git push --named <branch>=<head revision>`, or `jj git push --bookmark <branch>` if the bookmark already
      exists.
+
 4. Create the pull request:
 
    ```sh
@@ -80,6 +83,7 @@ they need a rebase instead, ask the user first, because a rebase needs a force p
      pull request's branch, and bring it into the branches above as [step 2](#2-create-the-pull-request) describes.
    - If the failure is unrelated to the change, such as a flaky test or a problem with the CI system, tell the user and
      leave the code alone.
+
 3. Repeat this step until every check passes, or until the only checks that fail are unrelated to the change.
 
 ## 4. Watch the pull request
@@ -88,7 +92,7 @@ Only do this step if the user asked you to watch or maintain the pull request. O
 request is open and that CI passes, and stop.
 
 Watch the pull request for new review comments, and address each one with the
-[`address-review-comments`](../address-review-comments/SKILL.md) skill. A request to watch or maintain the pull request
+[`address-comments`](../address-comments/SKILL.md) skill. A request to watch or maintain the pull request
 counts as a request to address its review comments. Keep track of the comments you have already addressed, so that you
 address each comment only once. After a fix, go back to step 3.
 

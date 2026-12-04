@@ -127,6 +127,9 @@ added, because a reviewer would then read code that a later commit throws away. 
 earlier commit is wrong or incomplete, change that earlier commit rather than adding a commit that corrects it, and
 rewrite the history this way throughout the work.
 
+Incremental commits are not atomic commits. You don't need to go through each commit in the series to verify that it
+builds or that tests, linters and formatters pass; run those checks at the last commit of each branch instead.
+
 ## 4. Test against a live environment
 
 Unit tests aren't enough. Run the changed code in a live environment where it actually runs, and check that it does
@@ -149,66 +152,15 @@ that the change is tested if you didn't test it, and never claim that it works b
 
 ## 5. Review the change
 
-1. Start the reviewers as described in the
-   ["Start the reviewers"](../review-pull-request/SKILL.md#3-start-the-reviewers) step of the
-   [`review-pull-request`](../review-pull-request/SKILL.md) skill. There is no pull request, so adapt that step as
-   follows:
-   - The revision range is the commits of the change, from the base branch to the last commit. Wherever the step uses
-     the head of the pull request, use your last commit.
-   - The request from step 1 and the approach from step 2 describe what the change must do. Wherever the step or its
-     categories refer to the pull request, its description or its linked issues, use the change, the request and the
-     approach instead. Tell the reviewers to also report where the approach itself is wrong.
-   - There are no comments, so skip the parts about comments on the pull request.
-   - The review checkout is your own working copy, and the reviewers read the code in it. As that step says, they can
-     create their own temporary checkouts to write tests or other code, but they must not change yours.
-   - Start one more reviewer for the category in [Presentation](#presentation), as for the other categories. This
-     reviewer mostly judges text, so use the model that writes the clearest prose, even if it is less capable than you.
-     This overrides the rule about the model in that step. Pass this reviewer the
-     [`writing-commits-and-pull-requests`](../writing-commits-and-pull-requests/SKILL.md) skill by name and path, as
-     that step does for the other skills.
-2. Read each finding and check that it is real. Then report all the findings to the user, with your verdict on each
-   one: real, possibly real or wrong, and why. Wait for the user to say which findings to fix, because the user may
-   choose to leave some of them for later.
-3. Fix the findings that the user chose by rewriting the history, so that each fix goes into the commit that has the
-   problem, as [step 3](#3-write-the-code) describes. Only create a new commit if the fix doesn't belong in any
-   existing one.
-   A finding about how the code is written applies to every place in the change with the same problem, not only to
-   the lines that the finding names, so fix all of them.
-4. For each bug you fix, add a regression test in the same commit as the fix. The test must fail without the fix and
-   pass with it.
-5. If a fix changes behavior, repeat the tests from [step 4](#4-test-against-a-live-environment).
-6. Start new reviewers and repeat this step, until the reviewers find no problems or only minor ones. Tell the new
-   Presentation reviewer which of the earlier Presentation findings you fixed, so that it doesn't undo those fixes.
-
-If the reviews keep finding important problems after a few rounds, stop and ask the user what to do.
-
-### Presentation
-
-Check that a reader can follow the change easily through its text, the layout of its code and the commits that split
-it into steps. "Text" here means everything that the change adds or changes for a person or an agent to read, such as
-the names of functions, types, variables and other symbols, comments and doc comments, commit messages, log and error
-messages, help text and documentation. All of this text should be simple to read and should describe accurately what
-it refers to. The other categories judge what the code does and how it is built, but this category only judges how
-easily a reader can follow the change.
-
-Look for:
-
-- Text that breaks the rules in the Writing section of the global user guidelines, and commit messages that break the
-  rules of the [`writing-commits-and-pull-requests`](../writing-commits-and-pull-requests/SKILL.md) skill.
-- Text that doesn't describe accurately what it refers to, such as a name that no longer fits what its function does,
-  or a comment that a later commit makes wrong.
-- Comments that only repeat the code, and non-obvious code with no comment that explains why it is that way.
-- Code that is commented out, and TODO comments that don't say enough to act on.
-- Commits that a reviewer can't follow as [incremental](#incremental-commits) steps, such as a refactor and a behavior
-  change in one commit, or a commit that rewrites or removes what an earlier commit in the series added, for example
-  a fix for a bug that an earlier commit introduced.
-- Lines that a commit reformats or reorders without otherwise changing them, which make its diff harder to read.
-
-Judge how important a finding is by what it costs a reader, not by whether it changes what the code does. A finding is
-important whenever it makes the reader do work that clearer text or commits would save them, such as working out what
-a sentence means, checking whether two texts that say the same thing differ, or correcting a wrong idea. You can also
-report a preference whose cost to the reader you can't name, but mark it as minor and say why it is better. Show the
-rewritten text or the new split of the commits for each finding.
+1. Review the change with the [`review-change`](../review-change/SKILL.md) skill, using the request from step 1 and the
+   approach from step 2 as the context.
+2. Address the findings with the [`address-comments`](../address-comments/SKILL.md) skill. Before applying the fixes,
+   report the verdicts and the planned fixes to the user and wait for them to choose which findings to fix.
+3. For each bug you fix, add a regression test in the same commit that fails without the fix and passes with it. If a
+   fix changes behavior, repeat the tests from [step 4](#4-test-against-a-live-environment).
+4. Repeat this step with new reviewers until they find no problems or only minor ones, telling the new Presentation
+   reviewer which earlier Presentation findings you fixed so that it doesn't undo them. If important problems still
+   appear after a few rounds, stop and ask the user what to do.
 
 ## 6. Report
 
