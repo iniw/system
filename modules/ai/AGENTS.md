@@ -149,21 +149,6 @@ To use several packages in a pipeline, list all of them and run the pipeline thr
 nix shell nixpkgs#curl nixpkgs#htmlq -c sh -c 'curl -s https://example.com | htmlq --text title'
 ```
 
-## Build cache
-
-This machine has `kache`, a build cache like `sccache` that caches the output of the Rust, C, C++ and CUDA compilers.
-All workspaces on the machine share the cache. So when you or a subagent build a project in another workspace, for
-example a temporary jj workspace to test something, the build reuses the cached results rather than building the whole
-project from scratch.
-
-Because `kache` already shares the build results, don't set up another way to share or cache them, and don't tell
-subagents to do it. In particular, don't:
-
-- Point the build in one workspace at the build directory of another, for example with `CARGO_TARGET_DIR` for Cargo or
-  `-B` for CMake. Builds in the two workspaces would then block or overwrite each other.
-- Add a compiler wrapper such as `sccache` or `ccache`, for example with `RUSTC_WRAPPER` or
-  `CMAKE_<LANG>_COMPILER_LAUNCHER`. It would replace `kache`, or cache the same work a second time.
-
 ## Version control
 
 Always use `jj` instead of `git` for version control. Repositories are created with jujutsu and colocated with git
