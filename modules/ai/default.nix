@@ -12,25 +12,35 @@
         antigravity-cli = {
           enable = true;
 
-          mutableSettings = true;
-
           context.AGENTS = context;
 
           inherit skills;
+
+          settings = {
+            agentMode = "accept-edits";
+            enableTerminalSandbox = false;
+            toolPermission = "always-proceed";
+            queuedMessages = "send-immediately";
+          };
+
+          mutableSettings = true;
         };
 
         codex = {
           enable = true;
 
-          mutableSettings = true;
-
           inherit context skills;
+
+          settings = {
+            sandbox_mode = "danger-full-access";
+            approval_policy = "never";
+          };
+
+          mutableSettings = true;
         };
 
         claude-code = {
           enable = true;
-
-          mutableSettings = true;
 
           inherit context skills;
 
@@ -42,6 +52,8 @@
 
             autoMemoryEnabled = false;
           };
+
+          mutableSettings = true;
         };
 
         git.ignores = [

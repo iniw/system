@@ -299,6 +299,14 @@ manage a resource's lifecycle, such as `start_server` and `stop_server`, should 
 Reserve free functions for computations that run end to end on their own, such as a task body passed to `tokio::spawn`
 or `std::thread::spawn`, or a module's entry point that constructs and wires up its types.
 
+### Returning iterators
+
+Never collect inside a callee to return a `Vec`, `HashSet` or other collection. Always return an iterator (such as
+`impl Iterator`) and let the *caller* collect instead. Collecting in the callee forces an allocation and a collection
+type on callers that only iterate, chain more adapters, count items or stop early, and forces callers that need a
+different collection to allocate again. When two branches return different iterator types, unify them with `Either`
+behind `impl Iterator` so that `Either` stays out of the signature; beyond two branches, collecting is fine.
+
 ### Wrappers
 
 Avoid wrappers that only forward to a library function, even if they convert a flag or an error type, because they
@@ -341,13 +349,12 @@ For example:
 
 | Avoid                                                                           | Prefer                                                                       |
 | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `fn active_users(&self) -> Vec<User>`                                           | `fn active_users(&self) -> impl Iterator<Item = &User>`, so that the caller decides whether to allocate |
 | `.collect()` followed right away by a loop over the collection                  | The loop over the iterator                                                   |
 | `.collect::<Vec<_>>().len()`                                                    | `.count()`                                                                   |
 | A parameter of type `&String`, `&Vec<T>` or `&Box<T>`                           | `&str`, `&[T]` or `&T`, so that callers don't need to allocate the owned type |
 | `.to_string()` or `.to_owned()` on an argument that the function only reads     | The borrowed value                                                           |
 | `s.push_str(&format!(...))`                                                     | `write!(s, ...)`, which writes into `s` without a temporary `String`         |
-| Boxing (`Box<dyn …>`) or `.collect()`ing only to unify two types across branches | `Either` (for example from `either`, `itertools` or `futures::future`), which unifies two concrete types without allocating |
+| Boxing (`Box<dyn …>`) or `.collect()`ing to unify two types across branches    | `Either` (for example from `either`, `itertools` or `futures::future`), which unifies two concrete types without allocating, kept out of function signatures (for example in a local variable or behind `impl Trait`) |
 
 ### Copies
 

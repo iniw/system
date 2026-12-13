@@ -1,174 +1,74 @@
 ---
 name: implement-change
-description: Implements a feature, a bug fix or an issue end to end. Finds how to implement it, agrees on the approach with the user when the choice matters, writes it as incremental commits, tests it against a live environment and repeats reviews, fixing the findings that the user chooses, until the reviews find no important problems. Use when asked to implement, build, fix or do a feature or issue end to end.
+description: Implements a feature, a bug fix or an issue end to end. Finds how to implement it, agrees on the approach with the user when the choice matters, writes it as incremental commits, tests it against a live environment and repeats reviews, fixing findings until no important problems remain. Use when asked to implement, build, fix or do a feature or issue end to end.
 ---
 
 # Implementing changes end to end
 
-Follow all the steps below, in order. Don't stop after a step to ask whether you should continue, unless the step
-tells you to ask.
+Work through the steps in order without stopping to ask whether to continue unless a step requires alignment.
 
-The request decides what you may change. A request to reproduce a bug, to run tests or to review code doesn't
-authorize a fix, so report what you found and stop. Don't push, open a pull request or post anything unless the user
-asks. If they ask for a pull request, use the [`open-pull-request`](../open-pull-request/SKILL.md) skill. If they ask
-whether the change is ready, or ask to raise the confidence in it, use the
-[`raise-confidence`](../raise-confidence/SKILL.md) skill.
-
-Keep the notes, plans, reproduction scripts and logs of the task outside the repository, in one directory per task.
-Use your agent's scratchpad directory if it has one. Otherwise, create a directory in the system's temporary directory,
-named after the issue (such as `cor-1923`) or after the task when there is no issue. Don't put credentials or customer
-data there.
+The request decides what you may change: requests to reproduce a bug, run tests, or review code don't authorize fixes.
+Don't push, open a pull request (use [`open-pull-request`](../open-pull-request/SKILL.md) when asked), or post
+externally unless asked. Keep task notes, reproduction scripts, and logs outside the repository, and never put
+credentials or customer data there.
 
 ## 1. Understand the request
 
-1. Get the full request.
-   - If the user gives an issue, such as a Linear issue (`COR-1314`) or a GitHub issue (`#1301`), read it with the tools
-     for its tracker, along with its comments, attachments, linked issues and parent issue.
-   - If the issue links to external resources such as Slack threads, read each one in full with the most relevant tool,
-     because these resources often hold decisions and details that the issue leaves out. Look for the links in the
-     attachments, the description and the comments.
-   - If the user gives a plain request, use it as it is.
-2. Read the code that the change touches. Find how the code handles similar things today, and the mechanisms that
-   already do part of the request, such as similar features, helpers, extension points and the code that reads
-   configuration.
-3. If the request is a bug, reproduce it before you change any code, with whatever setup that takes, and keep the
-   commands, the environment and the output. If a test can reproduce the bug, write that test first, because it then
-   becomes the regression test for the fix. The reproduction shows that you found the real cause, and you need it again
-   in [step 4](#4-test-against-a-live-environment) to show that the fix works. If you can't reproduce the bug, say so,
-   and don't claim a cause that you only found by reading the code.
-
-Broad research, such as finding every place that uses an interface, can run in parallel in separate agents. Ask them to
-describe what they find with file and line references. Make the design decisions yourself from the code they point to,
-because a summary can be wrong and the other agents don't know the whole request.
+- Read the full request: for Linear or GitHub issues, read the issue, comments, attachments, linked and parent issues,
+  and any linked external threads (such as Slack).
+- Read the surrounding code to find existing mechanisms, helpers, libraries, and conventions to reuse.
+- For bugs, reproduce the bug before changing code (ideally as a failing regression test) and keep the commands,
+  environment, and output. If you can't reproduce it, say so and don't claim an unverified cause.
 
 ## 2. Choose the approach
 
-Design the change to fit the code that is already there:
+Design around existing mechanisms, standard libraries, and established dependencies, matching surrounding layering,
+ownership, error handling, and naming. Design for testability per [`designing-tests`](../designing-tests/SKILL.md),
+check backward and mixed-version compatibility for external interfaces (CLI flags, config, stored data, wire formats,
+public APIs, Kubernetes resources), and stay strictly in scope (report unrelated cleanup as follow-ups). For multi-repo
+changes, agree on shared interfaces and merge/release order before editing either repo.
 
-- Reuse: design the change around the existing mechanisms that you found in step 1 and around the APIs that already
-  exist, in the standard library, in established libraries and in the operating system, preferring the libraries that
-  the project already depends on. Don't design first and then write whatever the design needs. For each mechanism or
-  API that you don't use, know why it doesn't fit. A second mechanism for the same behavior drifts apart from the
-  first one over time.
-- Fit: follow the layering, ownership, error handling patterns and naming scheme of the surrounding code, and know
-  why you depart from them where you do.
-- Testability: design the change so that tests can check it through its interfaces with the real code and real
-  services, as the [`designing-tests`](../designing-tests/SKILL.md) skill describes.
-- Compatibility: find the interfaces that existing users and clients rely on, such as CLI flags, configuration,
-  stored data, Kubernetes resources, wire formats and public APIs, and what the change does to each of them, including
-  when versions are mixed, for example an old client with a new server. Each break must have a migration, or a reason
-  why it needs none. Components that are always released and deployed together, such as the CLI and the UI server that
-  it starts, don't need to work with older versions of each other.
-- Scope: touch only the files and interfaces that the request needs. Refactors and cleanup that the request doesn't
-  need are follow-ups for a later change, not part of this one, so report them to the user instead, even when they
-  would improve the change. Don't add options, extension points or abstractions for requirements that nobody stated.
+Pause and align with the user before writing code when the request is unclear, the bug's cause is uncertain, multiple
+meaningful approaches exist, compatibility breaks, an interface changes beyond the request, or the user asked to plan
+first. Present the problem and current code with file and line references, 1 to 3 approaches with tradeoffs and a
+recommendation, and only questions whose answers change what you do (each with your recommended default). Otherwise pick
+the best approach and continue.
 
-If the change spans several repositories, such as mirrord and the operator, agree on the shared interface before you
-write code in either one, and plan the order in which they must be merged or released.
+Stop again if later findings force a change to agreed behavior, interfaces, or scope.
 
-Stop and ask the user before you write any code if:
+## 3. Write incremental commits
 
-- the request is unclear, or you aren't sure of the cause of a bug;
-- there is more than one good approach and the choice matters;
-- the change breaks compatibility, or changes an interface beyond what the request asks for;
-- the user asked you to plan first.
+Split the work into incremental commits — a reviewable sequence where each commit builds on the previous ones and never
+rewrites or removes what an earlier commit in the series added. Fold fixes back into the commit that introduced the
+issue (subject to the pushed-history rule in the global guidelines).
 
-When you stop, explain in plain language what you understood about the problem and how the code works today, with file
-and line references, as links if the app that shows your replies supports them. Then describe one to three
-approaches, with what each changes, what it reuses, what it breaks and what its drawbacks are, and say which one you
-recommend and why. Ask only the questions whose answers change what you do, most important first. Give each question
-the reason it matters and the answer that you would choose, with its reason, so that the user can answer with a short
-confirmation or correction. Include questions about context that the code doesn't show, such as why something is the
-way it is, who depends on a behavior, and whether the user wants a minimal fix or a thorough one.
-
-Otherwise, choose the best approach yourself and continue. Describe the approach in the report.
-
-If you find out later that the change must differ from the agreed approach in its behavior, its interfaces or its
-scope, stop and tell the user what changed and why before you continue. A change to a detail within the agreed
-approach only needs a mention in the report.
-
-## 3. Write the code
-
-Before you write the first commit, read what the reviewers in [step 5](#5-review-the-change) judge the code by, and
-write the code to meet it from the start, because each finding costs a round of review and a rewrite of the history.
-
-Split the work into [incremental commits](#incremental-commits), and write them one at a time:
-
-1. Start each commit from a working copy that has no other changes, and don't commit changes that you didn't make.
-2. Write the change for that commit only. Then read its diff as a reviewer would, and fix what a reviewer would find.
-3. Commit it. Whenever you write or change a commit message, in this step or a later one, follow the
-   [`writing-commits-and-pull-requests`](../writing-commits-and-pull-requests/SKILL.md) skill.
-
-If you need to change an earlier commit, for example to fix a problem that a check or a review found, make the change
-in the commit where it belongs rather than in the last one. If that commit is already pushed to a pull request, add a
-new commit on top of that pull request's branch instead, because changing a pushed commit needs a force push. In a
-stack of pull requests, then bring the fix into the branches above it, as the
-[`open-pull-request`](../open-pull-request/SKILL.md#2-create-the-pull-request) skill describes for stacks. Then run
-the full build, linters and tests at the last commit of each branch (each bookmark in jj), because in a stack of pull
-requests, each branch is merged on its own.
-
-The table below gives the git and jj commands for these tasks. Pass the message or the plan on the command line, so
-that no command waits for an editor.
-
-| Task                              | git                                                                  | jj                                              |
-| --------------------------------- | -------------------------------------------------------------------- | ----------------------------------------------- |
-| Commit the current change         | `git add` the files, then `git commit -F <message file>`             | `jj commit -m "..."`                            |
-| Move a fix into an earlier commit | `git commit --fixup=<commit>`, then `git rebase --autosquash <base>` | `jj squash --into <revision> -u` or `jj absorb` |
-
-### Incremental commits
-
-Incremental commits are a series of commits that each take the change one step further, such as a refactor that
-prepares the code, followed by the behavior change that builds on it. The series is there to make the change easy to
-review: a reviewer should be able to read the commits one at a time and understand each step from its diff and its
-message.
-
-Each commit should only add to the commits before it, and never rewrite or remove what an earlier commit in the series
-added, because a reviewer would then read code that a later commit throws away. So when later work shows that an
-earlier commit is wrong or incomplete, change that earlier commit rather than adding a commit that corrects it, and
-rewrite the history this way throughout the work.
-
-Incremental commits are not atomic commits. You don't need to go through each commit in the series to verify that it
-builds or that tests, linters and formatters pass; run those checks at the last commit of each branch instead.
+Incremental commits are not atomic: you don't need to build or test every intermediate commit; run the full build,
+linters, and tests at the tip of each branch instead. Write every commit message with
+[`writing-commits-and-pull-requests`](../writing-commits-and-pull-requests/SKILL.md).
 
 ## 4. Test against a live environment
 
-Unit tests aren't enough. Run the changed code in a live environment where it actually runs, and check that it does
-what the request asks for.
+Unit tests aren't enough. Run the changed code in a live environment, testing main, error, and edge cases, and
+re-running the bug reproduction from step 1. For multi-repo changes, test with local builds of every repository.
 
-- If the project's instructions or a skill explain how to run and test the project, follow them.
-- Test the main case of the request, as well as the error cases and edge cases that the change can affect.
-- If the change is a bug fix, repeat the reproduction from [step 1](#1-understand-the-request) and check that the bug is
-  gone.
-- If a test finds a bug:
-  1. Fix it in the commit that introduced it.
-  2. In the same commit, add a regression test that fails without the fix and passes with it.
-  3. Run the full build, linters and tests at the last commit of each branch, and test again.
+If a check finds a bug, fix it in the introducing commit, add a regression test in that commit that fails without the
+fix, and re-run checks at each branch tip. If you lack access or credentials for the environment, stop and tell the
+user; never claim untested code works.
 
-If the change spans several repositories, test the combination with local builds of every repository, not with a
-released version that the build fetches.
+## 5. Review and address
 
-If you can't get access to the environment, or you lack the credentials for it, stop and tell the user. Never claim
-that the change is tested if you didn't test it, and never claim that it works because the code looks right.
-
-## 5. Review the change
-
-1. Review the change with the [`review-change`](../review-change/SKILL.md) skill, using the request from step 1 and the
-   approach from step 2 as the context.
-2. Address the findings with the [`address-comments`](../address-comments/SKILL.md) skill. Before applying the fixes,
-   report the verdicts and the planned fixes to the user and wait for them to choose which findings to fix.
-3. For each bug you fix, add a regression test in the same commit that fails without the fix and passes with it. If a
-   fix changes behavior, repeat the tests from [step 4](#4-test-against-a-live-environment).
-4. Repeat this step with new reviewers until they find no problems or only minor ones, telling the new Presentation
-   reviewer which earlier Presentation findings you fixed so that it doesn't undo them. If important problems still
-   appear after a few rounds, stop and ask the user what to do.
+1. Run [`review-change`](../review-change/SKILL.md) using the request and agreed approach as context.
+2. Address real findings with [`address-comments`](../address-comments/SKILL.md). Automatically fix clear in-scope bugs
+   and simplifications; pause and ask the user before applying fixes that change behavior, interfaces, or scope, or
+   involve a judgment call.
+3. Add a regression test in the introducing commit for each fixed bug, and re-run live tests from step 4 if behavior
+   changed.
+4. Repeat with fresh reviewers until no important problems remain, telling the new Presentation reviewer which
+   Presentation findings you already adjusted so it doesn't undo them. If important problems still appear after a few
+   rounds, stop and ask the user.
 
 ## 6. Report
 
-Tell the user:
-
-- The list of commits, with one line per commit about what it does.
-- The approach, if you chose it without asking, and anything that existing users or clients will notice.
-- How you tested the change, and the results, including the checks that failed or that you couldn't run.
-- The earlier commits that you went back to fix.
-- The review findings that you didn't fix, and why.
-- The follow-ups that you found but left out of the change.
+Summarize: the list of commits (one line each), the chosen approach and any user-visible changes, how you tested and the
+results (including anything unrun or failed), any earlier commits you revised, unaddressed review findings with reasons,
+and out-of-scope follow-ups.

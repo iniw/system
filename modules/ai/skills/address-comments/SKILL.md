@@ -5,57 +5,33 @@ description: Evaluates comments, feedback or review findings, generalizes each v
 
 # Addressing comments
 
-A comment or review finding isn't by itself a reason to change the code, and a surface-level patch often leaves the
-underlying problem in place. Follow these steps whenever you address comments, feedback or review findings on a change,
-whether they come from the user, from review agents or from a pull request.
+A comment or review finding isn't by itself a reason to change the code, and a surface patch often leaves the root
+problem intact.
 
 ## 1. Evaluate each comment
 
-Reviews and feedback often raise the same problem in several places, so group comments by the problem they are about.
+Group feedback by the underlying problem. Trust findings backed by reproducible hard evidence (such as a failing test,
+minimal reproduction, or logs) without re-verifying them. For unconfirmed claims, check them adversarially against the
+code without assuming either the comment or the code is right (independent groups can be verified in parallel). If a
+comment is ambiguous, ask the user instead of guessing.
 
-If a comment includes hard evidence that proves the problem, such as a failing test, a reproduction with its output or
-production logs, trust it without checking it again. When a comment lacks hard evidence, for example a claim from
-reading the code, a design suggestion or an unconfirmed bug report, find each claim it makes and check it against the
-code adversarially, without assuming that either the comment or the code is correct. Decide whether each claim is
-correct, incorrect or uncertain, and back the verdict with references to the code.
+## 2. Generalize and plan
 
-Checks of unconfirmed groups don't depend on each other, so you can run them in parallel in separate agents. Give each
-agent the comments of its group, the lines of code that each comment is about and the revision range of the change.
+For valid groups, fix root causes in the design rather than patching symptoms. Look across all valid groups together —
+when several findings share a structural cause, plan one design change that resolves them together. Apply style or
+pattern feedback to every matching place in the change, not only the cited lines.
 
-If you can't tell whether a comment is valid or what it asks for, explain what is unclear and ask the user what to do,
-rather than guessing.
+Stop and ask the user before applying any fix that changes behavior, interfaces, or scope beyond the request, or
+involves a judgment call.
 
-## 2. Generalize and plan the fixes
+## 3. Apply fixes in parallel and incorporate
 
-Decide for each group whether it asks for a valid change, then reason about the problem before you plan a fix.
+Delegate independent fixes in parallel whenever possible:
 
-- Solve the problem at its root rather than patching the symptom at the surface level. Ask why the code allowed the
-  problem to happen, and look for a fix in the structure or the design of the code.
-- Analyze all the valid groups together as a whole, because problems that look separate often share one cause in the
-  design. A design change that solves several of them at once is better than a separate small fix for each group, so
-  plan that change instead and note which groups it addresses.
-- Apply any comment about how the code is written to every place in the change with the same problem, not only to the
-  lines that the comment names.
+- If a planned fix addresses findings from a review agent that is still alive, assign it the fix in its own isolated
+  workspace (creating one if it runs in an inherited workspace, and removing it after the fix is incorporated) so it can
+  apply and verify the fix with full context.
+- For other independent fixes, delegate them to parallel agents, each in its own isolated workspace.
 
-Keep each verdict, its reason and the plan in your notes for the task.
-
-## 3. Apply the fixes
-
-If a fix would change behavior or interfaces beyond what the change is meant to do, stop and ask the user rather than
-choosing an approach yourself.
-
-Once related findings have been grouped into planned fixes, work on independent fixes in parallel when possible, for
-example in separate agents with their own workspaces when they touch different files or modules.
-
-After applying the fixes, run the checks that they can affect.
-
-## 4. Incorporate the fixes
-
-How you incorporate each fix into the commit history depends on whether the commits have been pushed to a pull request:
-
-- No pull request yet: rewrite the history so that each fix goes into the commit that introduced the problem, creating
-  a new commit only if a fix doesn't belong in any existing one.
-- Pull request open, targeting unpushed commits: rewrite only the unpushed commits so that each fix goes into the
-  unpushed commit that introduced it, without touching any commit that is already pushed.
-- Pull request open, targeting pushed commits: never rewrite commits that are already pushed, because reviewers rely on
-  the commits they already saw. Add new commits on top of the pull request's branch instead.
+Integrate the fixes into the commit history per the global version-control rules (fold into the introducing unpushed
+commit, or add new commits on top of pushed PR commits), then run all affected checks.
