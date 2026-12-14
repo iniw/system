@@ -116,6 +116,18 @@ in
             merge-editor = "meld";
           };
 
+          # jj ignores generic $PAGER (see https://github.com/jj-vcs/jj/pull/8497), so tools that run commands in a
+          # dumb PTY with PAGER=cat (like coding agents) still trigger `less`, which warns and blocks for input.
+          "--scope" = [
+            {
+              "--when".environments = [
+                "TERM=dumb"
+                "PAGER=cat"
+              ];
+              ui.paginate = "never";
+            }
+          ];
+
           inherit user;
 
           revsets = {
