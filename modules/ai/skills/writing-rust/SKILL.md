@@ -319,6 +319,16 @@ each call site.
 Give each item the smallest scope that it needs. A constant that only one function uses should go inside that
 function, especially when that saves repeating a `#[cfg]` on it.
 
+### Visibility
+
+Avoid restricted `pub` variants such as `pub(crate)`, `pub(super)` and `pub(in …)`; needing them is usually a sign of
+bad module boundaries. Instead, control visibility at the `mod` declaration — a private `mod` versus a `pub mod`, with
+`pub use` when a parent re-exports part of a private module — and use plain `pub` for the module's exported items.
+
+A `pub` item inside a private `mod` is already reachable only from that module's parent and its descendants (so at the
+crate root, only within the crate). Relying on the module hierarchy keeps item declarations shorter and forces
+interface boundaries to be decided at the module level rather than item by item.
+
 ### Platform-specific code
 
 Gate platform-specific code once, for a whole crate, module or build target: with a crate-level
@@ -382,32 +392,64 @@ For example:
 
 ### Empty lines
 
-Use empty lines to split the code into logical sections.
+Be generous with empty lines so that code has plenty of breathing room and reads as small, scannable sections rather
+than dense walls of statements. When in doubt, add an empty line rather than leaving lines packed together.
 
 Put an empty line between the members of a struct, enum, trait or `impl` block when they have doc comments,
 attributes or more than one line. Short members without doc comments, such as the fields of a
 `Point { x: f64, y: f64 }`, can stay together.
 
-Put an empty line between each logical section of a function body, such as setup, each distinct step of the work, and
-the return value at the end, so that each phase stands out on its own:
+Inside functions and blocks, use empty lines consistently:
+
+- Put an empty line before and after control flow constructs — `if`, `if let`, `let ... else`, `match`, `for`, `while`,
+  `while let` and `loop` — whenever they are not at the very start or end of a block. Apply the same spacing inside
+  their bodies and between multiline `match` arms.
+- Keep only closely related short `let` bindings together, and put an empty line between distinct groups of variables
+  and between variable declarations and the code that follows them.
+- Put an empty line before and after multiline statements and expressions, such as iterator chains, closures and struct
+  literals.
+- Separate each logical phase of a function body — setup, each distinct step of the work, and the final return value or
+  trailing expression at the end — so that every step stands out on its own.
 
 ```rust
-fn summary(sessions: &[Session]) -> Summary {
-    // Setup
+fn summarize(sessions: &[Session], limit: usize) -> Summary {
+    if sessions.is_empty() {
+        return Summary::empty();
+    }
+
     let now = Instant::now();
+    let cutoff = now - Duration::from_secs(60);
 
-    // First step
-    let active = sessions.iter().filter(|session| session.is_active(now)).count();
-    let idle = sessions.len() - active;
+    let mut active = 0;
+    let mut expired = Vec::new();
 
-    // Second step
+    for session in sessions {
+        if session.last_seen() < cutoff {
+            expired.push(session.id());
+            continue;
+        }
+
+        if let Some(owner) = session.owner() {
+            tracing::debug!(id = %session.id(), %owner, "active session");
+        }
+
+        active += 1;
+
+        if active >= limit {
+            break;
+        }
+    }
+
     let longest = sessions
         .iter()
         .filter_map(|session| session.duration(now))
         .max();
 
-    // Return value
-    Summary { active, idle, longest }
+    Summary {
+        active,
+        expired,
+        longest,
+    }
 }
 ```
 
@@ -431,9 +473,8 @@ by reading the file straight through from the top:
 
 ### String literals
 
-| Avoid                                                     | Prefer                                                        |
-| --------------------------------------------------------- | ------------------------------------------------------------- |
-| Multiline strings written with `\n` escapes (`"a\nb\nc"`) | Multiline raw string literals (`r#"..."#`) with real newlines |
+Prefer multiline raw string literals (`r#"..."#`) with real newlines to multiline strings written with `\n` escapes
+(`"a\nb\nc"`).
 
 ## Tests
 

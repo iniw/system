@@ -5,33 +5,44 @@ description: Evaluates comments, feedback or review findings, generalizes each v
 
 # Addressing comments
 
-A comment or review finding isn't by itself a reason to change the code, and a surface patch often leaves the root
-problem intact.
+A comment or review finding isn't by itself a reason to change the code, and a surface-level patch often leaves the
+underlying problem in place. Follow these steps whenever you address comments, feedback, or review findings on a change,
+whether they come from the user, from review agents, or from a pull request.
 
 ## 1. Evaluate each comment
 
-Group feedback by the underlying problem. Trust findings backed by reproducible hard evidence (such as a failing test,
-minimal reproduction, or logs) without re-verifying them. For unconfirmed claims, check them adversarially against the
-code without assuming either the comment or the code is right (independent groups can be verified in parallel). If a
-comment is ambiguous, ask the user instead of guessing.
+Reviews and feedback often raise the same problem in several places, so group comments by the problem they are about.
 
-## 2. Generalize and plan
+If a comment includes reproducible hard evidence, such as a failing test, a reproduction with its output, or production
+logs, trust it without re-running it from scratch, while inspecting the evidence itself to make sure it proves the
+claimed problem rather than a faulty test or a different bug. When a comment lacks hard evidence, check each claim
+adversarially against the code without assuming that either the comment or the code is right. Independent unconfirmed
+groups can be verified in parallel in separate agents.
 
-For valid groups, fix root causes in the design rather than patching symptoms. Look across all valid groups together —
-when several findings share a structural cause, plan one design change that resolves them together. Apply style or
-pattern feedback to every matching place in the change, not only the cited lines.
+If you can't tell whether a comment is valid or what it asks for, explain what is unclear and ask the user rather than
+guessing.
 
-Stop and ask the user before applying any fix that changes behavior, interfaces, or scope beyond the request, or
-involves a judgment call.
+## 2. Generalize and plan the fixes
 
-## 3. Apply fixes in parallel and incorporate
+Decide for each group whether it asks for a valid change, then reason about the problem before planning a fix:
 
-Delegate independent fixes in parallel whenever possible:
+- Solve the problem at its root rather than patching the symptom at the surface level. Ask why the code allowed the
+  problem to happen, and look for a fix in the structure or design.
+- Analyze all valid groups together as a whole. When several findings share one cause in the design, plan a single
+  design change that resolves them together.
+- Apply feedback about how the code is written to every matching place in the change, not only to the cited lines.
+
+## 3. Apply and incorporate the fixes
+
+If a fix would change behavior, interfaces, or scope beyond the request, or involves a judgment call, stop and ask the
+user rather than deciding yourself.
+
+Once related findings are grouped into planned fixes, delegate independent fixes in parallel whenever possible:
 
 - If a planned fix addresses findings from a review agent that is still alive, assign it the fix in its own isolated
   workspace (creating one if it runs in an inherited workspace, and removing it after the fix is incorporated) so it can
   apply and verify the fix with full context.
-- For other independent fixes, delegate them to parallel agents, each in its own isolated workspace.
+- For other independent fixes, run them in parallel in separate agents, each in its own isolated workspace.
 
-Integrate the fixes into the commit history per the global version-control rules (fold into the introducing unpushed
-commit, or add new commits on top of pushed PR commits), then run all affected checks.
+Incorporate the fixes into the commit history following the global version-control rules in `AGENTS.md`, then run all
+checks that the fixes can affect.

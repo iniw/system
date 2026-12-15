@@ -5,34 +5,41 @@ description: Creates a pull request from the current change and makes sure that 
 
 # Opening and managing pull requests
 
-Use GitHub and Linear tools for all work on GitHub and Linear. Follow
+Follow the steps below in order. Use your GitHub and Linear tools for work on GitHub and Linear, follow
 [`writing-commits-and-pull-requests`](../writing-commits-and-pull-requests/SKILL.md) for every commit message, PR title,
-and PR description, and follow the global version-control rule on never rewriting or force-pushing pushed PR commits
-without asking.
+and PR description, and follow the global version-control rule in `AGENTS.md` on never rewriting or force-pushing pushed
+pull request commits without asking.
 
 ## 1. Prepare and create the pull request
 
-- Review the commits of the change and fix any commit messages that don't follow
-  [`writing-commits-and-pull-requests`](../writing-commits-and-pull-requests/SKILL.md) before pushing.
-- For a Linear issue, use Linear's suggested `branchName` (renaming an existing branch rather than creating a
-  duplicate).
-- Push the branch and open the PR with the title and description written per
-  [`writing-commits-and-pull-requests`](../writing-commits-and-pull-requests/SKILL.md).
-- For stacked PRs, open one PR per slice from bottom to top, using each lower branch as the base of the next. Keep work
-  on the current slice; only after it is reviewed and settled, bring lower-branch updates into higher branches by
-  merging (ask the user before rebasing, since rebasing requires a force push).
+1. Check the commits of the change and fix any commit messages that don't follow
+   [`writing-commits-and-pull-requests`](../writing-commits-and-pull-requests/SKILL.md) before pushing.
+2. Choose the branch name. For a Linear issue, use the `branchName` that Linear suggests, renaming an existing branch
+   rather than creating a second one.
+3. Push the branch and create the pull request with the title and description written per
+   [`writing-commits-and-pull-requests`](../writing-commits-and-pull-requests/SKILL.md).
 
-## 2. Make sure CI passes
+If the user asks for stacked pull requests, open one pull request per part of the stack from bottom to top, using each
+lower branch as the base of the next and the repository's main branch as the base of the bottom part. Keep work on the
+current pull request; only after it is done and reviewed, bring updates from lower branches into higher ones by merging.
+Ask the user before rebasing a pushed stack, because rebasing needs a force push.
 
-- Wait for CI checks to finish in one blocking wait (discarding progress output) rather than polling status in a loop.
-- If a check fails due to the change, fix it in a new commit and push without force (for stacked PRs, fix in the lower
-  PR that introduced the failure and merge it up), then wait for CI again.
-- If a failure is unrelated to the change (flaky test or CI outage), report it to the user and leave the code alone.
+## 2. Make sure that CI passes
+
+1. Wait for CI checks to finish in one blocking wait (discarding progress output) rather than polling status in a loop,
+   which fills your context even when nothing has changed.
+2. If a check fails, read its logs and find the cause:
+   - If the change caused the failure, fix it in a new commit and push without force. In a stack, add the fix to the
+     lower pull request's branch that caused it and merge it into the branches above.
+   - If the failure is unrelated to the change, such as a flaky test or a CI outage, tell the user and leave the code
+     alone.
+3. Repeat until every check passes, or until the only failing checks are unrelated to the change.
 
 ## 3. Watch the pull request
 
-Only do this if the user asked you to watch or maintain the PR; otherwise stop once the PR is open and CI passes.
+Only do this step if the user asked you to watch or maintain the pull request; otherwise stop once the pull request is
+open and CI passes.
 
-Watch for new review comments, track which ones you have already handled so each is addressed once, address them with
-[`address-comments`](../address-comments/SKILL.md), and re-verify CI until the PR is merged, closed, or the user tells
-you to stop.
+Watch for new review comments, track which comments you have already handled so you address each one once, address them
+with [`address-comments`](../address-comments/SKILL.md), and go back to step 2 after each fix until the pull request is
+merged, closed, or the user tells you to stop.
