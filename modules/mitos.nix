@@ -84,7 +84,6 @@
 
             "ui.selection".bg = shade-6;
             "ui.selection.primary".bg = shade-6;
-            "ui.selection.primary".modifiers = [ "bold" ];
 
             "ui.statusline".fg = shade-2;
             "ui.statusline".bg = shade-6;
