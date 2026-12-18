@@ -15,7 +15,21 @@ they ask for a pull request, use [`open-pull-request`](../open-pull-request/SKIL
 Keep notes, plans, reproduction scripts, and logs outside the repository in one directory per task, and never put
 credentials or customer data there.
 
-## 1. Understand the request
+## 1. Set up an isolated workspace
+
+Before doing anything else, make sure you are in an isolated workspace or worktree dedicated to this task so concurrent
+agents and the user's primary checkout don't interfere with each other.
+
+1. Check whether the current directory is already a dedicated workspace or worktree for this task, rather than the
+   repository's primary checkout (such as the `default` `jj` workspace or main `git` working tree) or a checkout holding
+   unrelated work.
+2. If it isn't, create a new workspace or worktree outside the primary checkout (with `jj workspace add` or
+   `git worktree add`, starting from the appropriate base revision) and run all subsequent steps inside it without
+   modifying the primary checkout, unless the user explicitly asked to work in place.
+3. If the change spans several repositories, verify or create an isolated workspace or worktree in each repository
+   before working in it.
+
+## 2. Understand the request
 
 1. Read the full request. For a Linear or GitHub issue, read the issue along with its comments, attachments, linked and
    parent issues, and any linked external resources such as Slack threads, because those often hold decisions and
@@ -29,7 +43,7 @@ credentials or customer data there.
 Broad research can run in parallel in separate agents. Ask them for file and line references, and make design decisions
 yourself from the code they point to rather than from prose summaries alone.
 
-## 2. Choose the approach
+## 3. Choose the approach
 
 Design the change to fit the code that is already there:
 
@@ -56,7 +70,7 @@ three approaches with their trade-offs and your recommendation, and ask only que
 
 If later findings force a change to the agreed behavior, interfaces, or scope, stop and tell the user before continuing.
 
-## 3. Write incremental commits
+## 4. Write incremental commits
 
 Split the work into incremental commits: a series of commits that each take the change one step further so a reviewer
 can read them one at a time and understand each step from its diff and message. Each commit should only build on earlier
@@ -67,17 +81,17 @@ Incremental commits are not atomic commits. You don't need to build or test ever
 build, linters, and tests at the tip of each branch instead. Write every commit message with
 [`writing-commits-and-pull-requests`](../writing-commits-and-pull-requests/SKILL.md).
 
-## 4. Test against a live environment
+## 5. Test against a live environment
 
 Unit tests aren't enough. Run the changed code in a live environment, testing the main case along with error and edge
-cases, and repeating the bug reproduction from step 1 if this is a bug fix. For multi-repo changes, test with local
+cases, and repeating the bug reproduction from step 2 if this is a bug fix. For multi-repo changes, test with local
 builds of every repository.
 
 If testing finds a bug, fix it in the commit that introduced it, add a regression test in that same commit that fails
 without the fix, and re-run the build, linters, and tests at each branch tip. If you lack access or credentials for the
 environment, stop and tell the user; never claim untested code works.
 
-## 5. Review the change
+## 6. Review the change
 
 1. Review the change with [`review-change`](../review-change/SKILL.md), using the request and agreed approach as
    context.
@@ -85,15 +99,16 @@ environment, stop and tell the user; never claim untested code works.
    and simplifications; pause and ask the user before applying fixes that change behavior, interfaces, or scope, or that
    involve a judgment call.
 3. For each bug you fix, add a regression test in the introducing commit that fails without the fix, and repeat the live
-   tests from step 4 if behavior changed.
+   tests from step 5 if behavior changed.
 4. Repeat this step with fresh reviewers until no important problems remain, telling the new Presentation reviewer which
    earlier Presentation findings you adjusted so it doesn't undo them. If important problems still appear after a few
    rounds, stop and ask the user what to do.
 
-## 6. Report
+## 7. Report
 
 Tell the user:
 
+- The workspace or worktree path, if you created one.
 - The list of commits, with one line per commit.
 - The approach (if chosen without asking) and anything existing users or clients will notice.
 - How you tested the change and the results, including anything that failed or couldn't be run.

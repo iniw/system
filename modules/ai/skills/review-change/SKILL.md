@@ -33,7 +33,7 @@ Start one fresh-context reviewer per applicable category in [Categories](#catego
 reasoning effort, with an explicit top-tier model:
 
 - Claude Code: Fable 5.2 (`claude-fable-5-2`).
-- Codex: GPT-6.2 Astra (`gpt-6.2-astra`).
+- Codex: GPT-6.3 Astra (`gpt-6.3-astra`).
 - Antigravity: Use `inherit` as the model selector.
 
 Keep review agents alive after the review so that [`address-comments`](../address-comments/SKILL.md) can assign them
