@@ -131,6 +131,10 @@
           position = "center";
         };
 
+        session = {
+          sessionRestore.restoreOpenApplicationsOnLogin = "startWithEmptySession";
+        };
+
         shortcuts = {
           kwin = {
             "Window Move Center" = "Meta+Shift+C";
