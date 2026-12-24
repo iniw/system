@@ -51,15 +51,20 @@
 
       forAllSystems =
         f:
-        lib.genAttrs lib.systems.flakeExposed (
-          system:
-          f (
-            import inputs.nixpkgs {
-              inherit system;
-              config.allowUnfree = true;
-            }
-          )
-        );
+        lib.genAttrs
+          [
+            "x86_64-linux"
+            "aarch64-darwin"
+          ]
+          (
+            system:
+            f (
+              import inputs.nixpkgs {
+                inherit system;
+                config.allowUnfree = true;
+              }
+            )
+          );
     in
     {
       inherit (hosts) darwinConfigurations nixosConfigurations;
@@ -80,10 +85,16 @@
       #   inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.<package>
       #
       # Updating:
-      #   nix-update <package> --flake
+      #   nix-update -u <package> --flake
       packages = forAllSystems (
         pkgs:
-        lib.optionalAttrs (pkgs.stdenv.hostPlatform.isDarwin) {
+        {
+          helium = pkgs.callPackage ./pkgs/helium {
+            enableWidevine = true;
+            plasmaSupport = true;
+          };
+        }
+        // lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
           rex = pkgs.callPackage ./pkgs/rex.nix { };
           seeleseek = pkgs.callPackage ./pkgs/seeleseek.nix { };
           space-rabbit = pkgs.callPackage ./pkgs/space-rabbit.nix { };

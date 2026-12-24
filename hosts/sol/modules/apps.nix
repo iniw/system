@@ -8,7 +8,6 @@
       [
         caffeine
         discord
-        google-chrome
         mos
         reflex-app
         seeleseek
@@ -22,10 +21,8 @@
       enable = true;
 
       packages = {
-        "1Password for Safari" = 1569813296;
         WhatsApp = 310633997;
         Xcode = 497799835;
-        wBlock = 6746388723;
       };
 
       update = false;

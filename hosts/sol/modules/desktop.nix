@@ -34,7 +34,7 @@
           in
           [
             { app = "${hmApps}/Ghostty.app"; }
-            { app = "/System/Cryptexes/App/System/Applications/Safari.app"; }
+            { app = "${hmApps}/Helium.app"; }
             { app = "/System/Applications/Mail.app"; }
             { app = "/System/Applications/Calendar.app"; }
             { app = "${hmApps}/Spotify.app"; }
